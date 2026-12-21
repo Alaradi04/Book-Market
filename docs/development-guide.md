@@ -123,7 +123,7 @@ SELECT name, slug FROM categories ORDER BY name;
 
 Apache forwards requests to public/index.php. Composer loads the core classes. Request separates the path from query parameters. Session starts for browser pages. The router matches routes/web.php in registration order, checks the effective method and validates CSRF for writes. The handler receives the request followed by captured path values in order. HomeController returns a rendered view or queries MySQL via Database::connect(). Response sends status, headers and body.
 
-Use trusted template names, local redirect destinations and escaped values. A flash notice survives until Session::pull reads it once. Authentication and role checks are pending. Keep protected routes unregistered until those checks exist.
+Use trusted template names, local redirect destinations and escaped values. A flash notice survives until Session::pull reads it once. Wrap protected routes with Access::member.
 
 From PowerShell with the containers running, run the following. Generate the autoloader before the first HTTP request on a fresh checkout.
 
@@ -145,7 +145,7 @@ Exercise — Change the slug in the CLI test to contain an underscore. Predict t
 
 Registration creates a regular account and redirects to login. AuthController accepts explicit fields. AuthService validates credentials and User runs prepared queries. Passwords require 12 characters minimum and 72 bytes maximum to avoid bcrypt truncation. Never enter a real personal password in local development.
 
-The router checks CSRF before Access middleware. Login rotates the session ID and saves only the user ID as identity. Access reloads the active account and role on protected requests. Logout clears session data, invalidates the previous ID and starts a fresh anonymous session. The member and admin dashboards are placeholders.
+The router checks CSRF before Access middleware. Login rotates the session ID and saves the user ID and a fingerprint of the stored email and password hash. Access reloads the active account and role on protected requests. Logout clears session data, invalidates the previous ID and starts a fresh anonymous session. The member dashboard now loads seller inventory.
 
 LoginLimit locks a private file in container temporary storage. Each five-minute window allows five attempts per normalized email and IP pair and fifty per IP, including successes. Shared networks may share limits. CLI and web counters are separate. Container replacement clears counters. Revisit shared storage before scaling beyond one app container.
 
@@ -160,7 +160,7 @@ docker compose exec app php database/first-admin.php
 
 ### Repeat the isolated checks
 
-Prepare bookloop_test using Phase 4 first. This PowerShell block creates a temporary MySQL account restricted to the test users table. Run one copy at a time. The suite uses a random fixture and removes it afterward.
+Prepare bookloop_test using Phase 4 first. This PowerShell block creates a temporary MySQL account with write access to test users and read access to test books and images. Run one copy at a time. The suite uses a random fixture and removes it afterward.
 
 ```powershell
 $env:COMPOSE_ENV_FILES="$HOME/bookloop.env"
@@ -168,14 +168,14 @@ function Invoke-AuthSql([string]$sql){$sql | docker compose exec -T db sh -c 'MY
 $pw=[guid]::NewGuid().ToString('N')
 Invoke-AuthSql "CREATE USER 'bookloop_auth_test'@'%' IDENTIFIED BY '$pw';"
 try {
-Invoke-AuthSql "GRANT SELECT, INSERT, UPDATE, DELETE ON bookloop_test.users TO 'bookloop_auth_test'@'%';"
+Invoke-AuthSql "GRANT SELECT, INSERT, UPDATE, DELETE ON bookloop_test.users TO 'bookloop_auth_test'@'%'; GRANT SELECT ON bookloop_test.books TO 'bookloop_auth_test'@'%'; GRANT SELECT ON bookloop_test.book_images TO 'bookloop_auth_test'@'%';"
 docker compose exec -T -e DB_DATABASE=bookloop_test -e DB_USER=bookloop_auth_test -e DB_PASSWORD=$pw app php tests/auth.php
 if($LASTEXITCODE){throw 'Authentication test failed'}
 } finally {Invoke-AuthSql "DROP USER 'bookloop_auth_test'@'%';"}
 docker compose exec -T app php tests/core.php
 ```
 
-Expect 16 authentication passes and 12 core passes. Exercise — Sign in as a regular member and open /admin/dashboard. Trace the 403 through routes/web.php and app/Middleware/Access.php.
+Expect 28 authentication passes and 12 core passes. Exercise — Sign in as a regular member and open /admin/dashboard. Trace the 403 through routes/web.php and app/Middleware/Access.php.
 
 ## Phase 7 shared interface
 
@@ -216,7 +216,7 @@ if($LASTEXITCODE){throw 'Book test failed'}
 } finally {Invoke-AuthSql "DROP USER 'bookloop_books_test'@'%';"}
 ```
 
-Expect 27 passes. The tests dispatch requests through the router and use the service directly for creation. Exercise — Change the last digit of the ISBN-13 fixture, predict which check will fail and restore it after testing.
+Expect 31 passes. The tests dispatch requests through the router and use the service directly for creation. Exercise — Change the last digit of the ISBN-13 fixture, predict which check will fail and restore it after testing.
 
 ## Phase 9 book photos
 
@@ -252,13 +252,13 @@ if($LASTEXITCODE){throw 'Image test failed'}
 } finally {Invoke-AuthSql "DROP USER 'bookloop_books_test'@'%';"}
 ```
 
-Expect 27 inventory and 21 image checks. Exercise — Select two photos, choose the second cover, then replace it in Edit. Check which photo appears on My Books and why the old ID no longer resolves.
+Expect 31 inventory and 26 image checks. Exercise — Select two photos, choose the second cover, then replace it in Edit. Check which photo appears on My Books and why the old ID no longer resolves.
 
 ## Phase 10 public marketplace
 
 HomeController requests up to four recent, new and used copies each. The six featured categories are ranked by available inventory with alphabetical ties. Empty condition sections are hidden. MarketplaceController serves the directory, category pages, browse grid and details. Book::available filters inactive sellers, soft deletions and sold copies. Book::detail shares the visibility rules but allows sold copies via direct link. Related items exclude the current copy and use the same category.
 
-The shared card grid renders the primary image only. Detail loads every photo with the cover first. Thumbnail links work without JavaScript and site.js updates the main image in place when enabled. Only the seller display name is shown. Messaging and favorites remain scheduled separately.
+The shared card grid renders the primary image only. Detail loads every photo with the cover first. Thumbnail links work without JavaScript and site.js updates the main image in place when enabled. Only the seller display name is shown. Messaging is deferred.
 
 Run after the test setup in Phase 4. The script removes its generated fixtures.
 
@@ -292,6 +292,36 @@ curl.exe -i "http://localhost:8080/books?min=5&max=1"
 ```
 
 Exercise — Compare the 200 and 422 responses. Set both bounds equal to one listed price, then increase the minimum by one fils and clear the maximum. Observe which copies disappear.
+
+## Phase 12 member accounts
+
+DashboardController reads seller-specific totals and the four latest non-deleted copies. Each count links to its inventory filter. Sold counts are seller-reported. The account sidebar links to Profile and Favorites and shows Administration only for admins. Messaging remains unavailable.
+
+ProfileController accepts allowlisted fields. ProfileService locks the active account, checks the session fingerprint and verifies the current password before changing email or password. Both changes sign out the current browser. Other sessions are rejected on their next protected request. Sessions created before Phase 12 must sign in again. Email ownership verification remains a later enhancement.
+
+Profile images use the same decoding and metadata removal as books with a 512-pixel long edge. Random WebP files live under storage/uploads/profiles. On replacement the previous file is removed after commit. The existing photo cleanup command covers books only.
+
+Run the Phase 7 build and the Phase 6, 9 and 10 test blocks. Expect 28 authentication, 12 core, 31 inventory, 26 image and 42 marketplace checks. The image tests use temporary storage. Exercise — Compare the Available count with My Books filtered to available copies. Trace the seller ID from Access through DashboardController to Book::totals.
+
+## Phase 13 favorites
+
+Use the heart on any listing or the button on its detail page. The shared component submits a CSRF-protected form. FavoriteController uses the active session account. Favorite::savedIds batches the hearts for each page. The existing composite primary key prevents duplicate saves without changing the original timestamp. Saved copies sort by save time and then book ID, both descending. Deactivation hides entries without removing them. Sold copies can still be saved or removed.
+
+Run after the Phase 4 test setup and Phase 7 CSS build. Expect 20 checks using isolated accounts and copies.
+
+```powershell
+$env:COMPOSE_ENV_FILES="$HOME/bookloop.env"
+function Invoke-AuthSql([string]$sql){$sql | docker compose exec -T db sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot'; if($LASTEXITCODE){throw 'Test account setup failed'}}
+$pw=[guid]::NewGuid().ToString('N')
+Invoke-AuthSql "CREATE USER 'bookloop_books_test'@'%' IDENTIFIED BY '$pw';"
+try {
+Invoke-AuthSql "GRANT SELECT, INSERT, UPDATE, DELETE ON bookloop_test.* TO 'bookloop_books_test'@'%';"
+docker compose exec -T -e DB_DATABASE=bookloop_test -e DB_USER=bookloop_books_test -e DB_PASSWORD=$pw app php tests/favorites.php
+if($LASTEXITCODE){throw 'Favorites test failed'}
+} finally {Invoke-AuthSql "DROP USER 'bookloop_books_test'@'%';"}
+```
+
+Exercise — Save a copy, reload its detail page, then remove it from Favorites. Compare the two requests in the browser Network panel. Find the hidden _method field that signals removal.
 
 ## Proposed commands for later phases
 

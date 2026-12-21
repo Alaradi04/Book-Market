@@ -10,6 +10,8 @@ use BookLoop\Core\Response;
 use BookLoop\Models\Book;
 use BookLoop\Models\BookImage;
 use BookLoop\Models\Category;
+use BookLoop\Middleware\Access;
+use BookLoop\Models\Favorite;
 
 final class MarketplaceController
 {
@@ -65,8 +67,10 @@ final class MarketplaceController
         $categories = (new Category($db))->directory();
         $books = $errors ? [] : $model->available($condition, $category['id'] ?? null,
             limit: 13, offset: ($page - 1) * 12, filters: $filters);
+        $user = Access::current();
+        $saved = $user ? (new Favorite($db))->savedIds($user['id'], $books) : [];
         return Response::view('market/browse',
-            compact('category', 'books', 'page', 'condition', 'filters', 'languages', 'categories', 'errors'),
+            compact('category', 'books', 'page', 'condition', 'filters', 'languages', 'categories', 'errors', 'saved'),
             $errors ? 422 : 200);
     }
 
@@ -87,6 +91,8 @@ final class MarketplaceController
         $photos = (new BookImage($db))->gallery($id);
         usort($photos, fn($a, $b) => $b['is_primary'] <=> $a['is_primary']);
         $related = $books->available(category: $book['category_id'], exclude: $book['id']);
-        return Response::view('market/detail', compact('book', 'photos', 'related'));
+        $user = Access::current();
+        $saved = $user ? (new Favorite($db))->savedIds($user['id'], [$book, ...$related]) : [];
+        return Response::view('market/detail', compact('book', 'photos', 'related', 'saved'));
     }
 }

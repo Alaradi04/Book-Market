@@ -38,11 +38,12 @@ final class AuthController
                 $errors['login'] = 'Too many attempts. Try again in five minutes.';
                 $status = 429;
             } else {
-                $id = filter_var($email, FILTER_VALIDATE_EMAIL) && strlen($email) <= 255
+                $identity = filter_var($email, FILTER_VALIDATE_EMAIL) && strlen($email) <= 255
                     ? $auth->authenticate($email, $password) : null;
-                if ($id !== null) {
+                if ($identity !== null) {
                     Session::resetIdentity();
-                    $_SESSION['user_id'] = $id;
+                    $_SESSION['user_id'] = $identity['id'];
+                    $_SESSION['stamp'] = $identity['stamp'];
                     return Response::redirect('/dashboard');
                 }
                 $errors['login'] = 'Unable to sign in with these credentials.';

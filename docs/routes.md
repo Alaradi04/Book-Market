@@ -1,5 +1,9 @@
 # HTTP contract
 
+Phase 13 adds GET /favorites with 12 visible copies per page. POST /favorites/{bookId} saves a copy and DELETE /favorites/{bookId} removes it. These routes require an active account. Both writes use CSRF protection and the session identity. Successful forms redirect to an allowed local marketplace URL or /favorites. Saving a missing or hidden copy returns 404.
+
+Phase 12 protects GET /dashboard, GET /profile, GET /profile/avatar, PATCH /profile and PATCH /profile/password with active-member middleware. The avatar route has no account ID and returns only the signed-in member’s image. Submit multipart profile updates with name, email, optional avatar[] and current for email changes. Password updates require current, password and confirmation. Both forms require a CSRF token.
+
 Phase 10 implements GET /books, /books/{id}, /categories and /categories/{slug}. Each page shows up to 12 copies. Unknown categories and hidden copies return 404. Direct links to sold copies remain available with sold status.
 
 Phase 11 supports the same search parameters on /books and /categories/{slug}. Example GET /books?q=history&category=academic-textbooks&condition=used&language=English&min=0&max=5.500&sort=price_asc&page=1. The category value is a slug. A category conflicting with the path returns 400. Omit blank filters. Invalid price ranges return 422 with field errors. Invalid sort, condition, page or array input returns 400.
@@ -8,7 +12,7 @@ Phase 8 adds GET /my-books, /my-books/create and /my-books/{id}/edit, PATCH /my-
 
 Phase 9 enables POST /my-books. Use multipart forms for creation and editing with photos[], optional remove[] image IDs and optional primary set to saved-ID or new-INDEX (zero based). GET /images/{id} serves the stored WebP through an ID lookup. Missing files for visible rows redirect to a placeholder. Deleted copies and unknown IDs return 404. Only administrators may view inactive inventory photos.
 
-Phase 6 implements GET / and /health, GET and POST /register and /login, POST /logout and the two dashboard GET routes. Dashboard pages currently demonstrate access control. The health check skips session creation and returns plain text with 200 or 503. Other routes below are planned.
+Phase 6 implements GET / and /health, GET and POST /register and /login, POST /logout and the two dashboard GET routes. The admin dashboard still demonstrates access control. The health check skips session creation and returns plain text with 200 or 503. Other routes below are planned.
 
 Use a hidden _token field from Csrf::token() on POST forms. Set _method to uppercase PATCH or DELETE for updates or removal. Invalid overrides return 400. Raw PATCH and DELETE request bodies are not parsed yet.
 

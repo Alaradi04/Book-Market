@@ -43,7 +43,11 @@ try {
         'category_id' => (string) $db->query('SELECT MIN(id) FROM categories')->fetchColumn(),
         'condition' => 'used', 'price' => '1.125', 'language' => 'English', 'seller_id' => $other];
     checkBook($get('/my-books')->status === 303, 'guest redirect');
-    $_SESSION['user_id'] = $owner;
+    $signIn = function (int $id) use ($db): void {
+        $_SESSION['user_id'] = $id;
+        $_SESSION['stamp'] = (new BookLoop\Models\User($db))->active($id)['stamp'];
+    };
+    $signIn($owner);
     checkBook(str_contains($get('/my-books/create')->body, 'multipart/form-data'), 'upload form');
     checkBook($post('/my-books', $form)->status === 422, 'photo required on POST');
     checkBook($service->change($owner, null, 'save', $form)['status'] === 422, 'photo required');
@@ -66,12 +70,15 @@ try {
         && $books->find($id)['isbn'] === '080442957X', 'ISBN-10 edit');
     $sold = ['_method' => 'PATCH', 'is_sold' => '1'];
     $delete = ['_method' => 'DELETE', 'confirm' => 'yes'];
-    $_SESSION['user_id'] = $other;
+    $signIn($other);
+    checkBook(str_contains($get('/dashboard')->body, 'Your shelf is empty'), 'dashboard isolation');
     checkBook($get($path . '/edit')->status === 403 && $post($path, $edit)->status === 403
         && $post($path . '/status', $sold)->status === 403 && $post($path, $delete)->status === 403, 'non-owner blocked');
-    $_SESSION['user_id'] = $admin;
+    $signIn($admin);
     checkBook($post($path . '/status', $sold)->status === 303 && $books->find($id)['sold_at'] !== null, 'admin marks sold');
-    $_SESSION['user_id'] = $owner;
+    $signIn($owner);
+    checkBook($books->totals($owner) === ['total' => 2, 'available' => 1, 'sold' => 1]
+        && substr_count($get('/dashboard')->body, '<article') === 2, 'available and sold dashboard');
     $inventory = $get('/my-books', ['status' => 'sold']);
     checkBook($inventory->status === 200 && str_contains($inventory->body, '&lt;Copy&gt;')
         && str_contains($inventory->body, 'BHD 0.000'), 'sold inventory');
@@ -82,10 +89,12 @@ try {
     $probe = $db->prepare('SELECT deleted_at FROM books WHERE id=?');
     $probe->execute([$id]);
     checkBook((bool) $probe->fetchColumn(), 'soft deletion retained');
+    checkBook($books->totals($owner)['total'] === 1, 'dashboard hides deleted copies');
     for ($i = 0; $i < 12; $i++) {
         $create($form);
     }
     $first = $get('/my-books', ['status' => 'available']);
+    checkBook(substr_count($get('/dashboard')->body, '<article') === 4, 'four recent copies');
     $second = $get('/my-books', ['status' => 'available', 'page' => '2']);
     checkBook(substr_count($first->body, '<article') === 12
         && substr_count($second->body, '<article') === 1, 'inventory pagination');

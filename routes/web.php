@@ -8,6 +8,9 @@ use BookLoop\Controllers\AuthController;
 use BookLoop\Controllers\BookController;
 use BookLoop\Controllers\ImageController;
 use BookLoop\Controllers\MarketplaceController;
+use BookLoop\Controllers\DashboardController;
+use BookLoop\Controllers\FavoriteController;
+use BookLoop\Controllers\ProfileController;
 use BookLoop\Middleware\Access;
 
 $router = new Router();
@@ -26,7 +29,16 @@ foreach (['/register', '/login'] as $path) {
     $router->add('POST', $path, Access::guest($auth->form(...)));
 }
 $router->add('POST', '/logout', Access::member($auth->logout(...)));
-$router->add('GET', '/dashboard', Access::member($auth->dashboard(...)));
+$router->add('GET', '/dashboard', Access::member((new DashboardController())->index(...)));
+$favorites = new FavoriteController();
+$router->add('GET', '/favorites', Access::member($favorites->index(...)));
+$router->add('POST', '/favorites/{bookId}', Access::member($favorites->change(...)));
+$router->add('DELETE', '/favorites/{bookId}', Access::member($favorites->change(...)));
+$profile = new ProfileController();
+$router->add('GET', '/profile', Access::member($profile->show(...)));
+$router->add('GET', '/profile/avatar', Access::member($profile->avatar(...)));
+$router->add('PATCH', '/profile', Access::member($profile->update(...)));
+$router->add('PATCH', '/profile/password', Access::member($profile->update(...)));
 $router->add('GET', '/admin/dashboard', Access::member($auth->dashboard(...), admin: true));
 
 $books = new BookController();

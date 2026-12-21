@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace BookLoop\Controllers;
 
 use BookLoop\Models\Book;
+use BookLoop\Middleware\Access;
+use BookLoop\Models\Favorite;
 use BookLoop\Models\Category;
 use BookLoop\Core\Database;
 use BookLoop\Core\Response;
@@ -15,12 +17,13 @@ final class HomeController
     {
         $db = Database::connect();
         $books = new Book($db);
-        return Response::view('home/index', [
-            'categories' => array_slice((new Category($db))->directory(), 0, 6),
-            'recent' => $books->available(),
-            'new' => $books->available('new'),
-            'used' => $books->available('used'),
-        ]);
+        $categories = array_slice((new Category($db))->directory(), 0, 6);
+        $recent = $books->available();
+        $new = $books->available('new');
+        $used = $books->available('used');
+        $user = Access::current();
+        $saved = $user ? (new Favorite($db))->savedIds($user['id'], [...$recent, ...$new, ...$used]) : [];
+        return Response::view('home/index', compact('categories', 'recent', 'new', 'used', 'saved'));
     }
 
     public function health(): Response

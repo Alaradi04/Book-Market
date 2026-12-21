@@ -2,7 +2,7 @@
 
 A proposed marketplace for individual new and used books in Bahrain. Readers discover copies, save favorites and offer their own books. Sellers report availability. BookLoop handles neither money nor delivery.
 
-**Phase 6 · Authentication.** Follow the [Docker setup](docs/development-guide.md#phase-3-docker-environment), including Composer autoload generation, and the [database guide](docs/development-guide.md#phase-4-database). [Register](http://localhost:8080/register) or [sign in](http://localhost:8080/login). The dashboard pages are temporary. See [authentication checks and first administrator](docs/development-guide.md#phase-6-authentication) and [agent instructions](AGENTS.md).
+**Phase 6 · Authentication.** Follow the [Docker setup](docs/development-guide.md#phase-3-docker-environment), including Composer autoload generation, and the [database guide](docs/development-guide.md#phase-4-database). [Register](http://localhost:8080/register) or [sign in](http://localhost:8080/login). The member dashboard is live. The admin dashboard remains a placeholder until Phase 14. See [authentication checks and first administrator](docs/development-guide.md#phase-6-authentication) and [agent instructions](AGENTS.md).
 
 1. [Requirements, risks and MVP acceptance](docs/requirements.md)
 2. [MVC architecture, workflows and proposed tree](docs/architecture.md)
@@ -30,6 +30,14 @@ Sign in to [My books](http://localhost:8080/my-books) to manage inventory. The [
 ## Phase 11 · Search and filters
 
 Search by title, author or ISBN. Combine category, condition, language and inclusive BHD price bounds with date or price sorting. Try [books up to BHD 5, lowest price first](http://localhost:8080/books?max=5&sort=price_asc). Copy the URL to share the search. See the [search guide](docs/development-guide.md#phase-11-search-and-filters).
+
+## Phase 12 · Member dashboard and profile
+
+[My dashboard](http://localhost:8080/dashboard) shows your inventory totals and four latest copies. [My profile](http://localhost:8080/profile) lets you change your public name, private avatar, email and password. Sign in again after changing credentials. See the [member guide](docs/development-guide.md#phase-12-member-accounts).
+
+## Phase 13 · Favorites
+
+Sign in, select a heart on [Browse books](http://localhost:8080/books), then open [Favorites](http://localhost:8080/favorites). Sold copies stay labeled and removable. Deleted copies and books from inactive sellers are hidden. See the [favorites exercise and tests](docs/development-guide.md#phase-13-favorites).
 
 ## Planned stack
 

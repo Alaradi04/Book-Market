@@ -82,6 +82,14 @@ final class Book
         return $query->fetch() ?: null;
     }
 
+    public function totals(int $seller): array
+    {
+        $query = $this->db->prepare('SELECT COUNT(*) AS total, COUNT(CASE WHEN is_sold = 0 THEN 1 END) AS available,
+            COUNT(CASE WHEN is_sold = 1 THEN 1 END) AS sold FROM books WHERE seller_id = ? AND deleted_at IS NULL');
+        $query->execute([$seller]);
+        return $query->fetch();
+    }
+
     public function inventory(int $seller, string $status, int $page): array
     {
         $sql = 'SELECT id, title, author, price, `condition`, is_sold,

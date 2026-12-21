@@ -32,7 +32,10 @@ function verify(bool $ok, string $label): void
 $email = bin2hex(random_bytes(10)) . '@example.invalid';
 $password = bin2hex(random_bytes(12));
 $form = ['name' => '<Test>', 'email' => $email, 'password' => $password, 'confirmation' => $password, 'role' => 'admin'];
+$replacement = 'updated-' . $email;
+$taken = 'taken-' . $email;
 try {
+    verify($get('/profile/avatar')->status === 303 && $get('/profile')->status === 303, 'private profile routes');
     verify($get('/dashboard')->headers['Location'] === '/login', 'guest redirect');
     verify($post('/register', ['_token' => 'bad'] + $form)->status === 403, 'CSRF rejection');
     verify($post('/register', ['confirmation' => 'wrong'] + $form)->status === 422, 'mismatch');
@@ -58,8 +61,33 @@ try {
     $post('/login', $form);
     Session::resetIdentity();
     verify($post('/login', $form)->status === 429, 'throttle across sessions');
+    $_SERVER['REMOTE_ADDR'] = 'profile-' . bin2hex(random_bytes(8));
+    $db->prepare("UPDATE users SET is_active=1,role='user' WHERE email=?")->execute([$email]);
+    $post('/login', $form);
+    $profile = ['_method' => 'PATCH', 'name' => 'Updated <Name>', 'email' => $email, 'role' => 'admin', 'id' => 0];
+    verify($post('/profile', ['_token' => 'bad'] + $profile)->status === 403, 'profile CSRF');
+    verify($post('/profile', ['name' => ''] + $profile)->status === 422, 'profile name validation');
+    verify($post('/profile', $profile)->status === 303 && str_contains($get('/profile')->body, 'Updated &lt;Name&gt;')
+        && $get('/admin/dashboard')->status === 403, 'profile edits cannot promote account');
+    $db->prepare("INSERT INTO users(name,email,password_hash) VALUES ('Other',?,'disabled')")->execute([$taken]);
+    verify($post('/profile', ['email' => $taken, 'current' => $password] + $profile)->status === 422, 'email uniqueness');
+    $change = ['email' => $replacement] + $profile;
+    verify($post('/profile', $change)->status === 422, 'email identity check');
+    $prior = $_SESSION;
+    verify($post('/profile', ['current' => $password] + $change)->status === 303 && !isset($_SESSION['user_id']), 'email change signs out');
+    $_SESSION = $prior;
+    verify($get('/dashboard')->status === 303 && !isset($_SESSION['user_id']), 'old session revoked');
+    $newLogin = ['email' => $replacement] + $form;
+    verify($post('/login', $newLogin)->status === 303, 'new email login');
+    $newPassword = bin2hex(random_bytes(12));
+    $reset = ['_method' => 'PATCH', 'password' => $newPassword, 'confirmation' => $newPassword];
+    verify($post('/profile/password', ['current' => 'wrong'] + $reset)->status === 422, 'password identity check');
+    verify($post('/profile/password', ['current' => $password] + $reset)->status === 303
+        && !isset($_SESSION['user_id']), 'password change signs out');
+    verify($post('/login', $newLogin)->status === 422
+        && $post('/login', ['password' => $newPassword] + $newLogin)->status === 303, 'password replaced');
 } finally {
-    $db->prepare('DELETE FROM users WHERE email=?')->execute([$email]);
+    $db->prepare('DELETE FROM users WHERE email IN (?,?,?)')->execute([$email, $replacement, $taken]);
     session_destroy();
     ob_end_flush();
 }

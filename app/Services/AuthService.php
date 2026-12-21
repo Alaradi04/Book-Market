@@ -13,7 +13,7 @@ final class AuthService
     {
     }
 
-    public function register(string $name, string $email, string $password, string $confirmation): array
+    public static function profileErrors(string $name, string $email): array
     {
         $errors = [];
         if ($name === '' || !mb_check_encoding($name, 'UTF-8') || mb_strlen($name) > 100) {
@@ -22,12 +22,24 @@ final class AuthService
         if (strlen($email) > 255 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $errors['email'] = 'Enter a valid email address.';
         }
+        return $errors;
+    }
+
+    public static function passwordErrors(string $password, string $confirmation): array
+    {
+        $errors = [];
         if (mb_strlen($password) < 12 || strlen($password) > 72 || str_contains($password, "\0")) {
             $errors['password'] = 'Use at least 12 characters and at most 72 bytes.';
         }
         if ($password !== $confirmation) {
             $errors['confirmation'] = 'Passwords must match.';
         }
+        return $errors;
+    }
+
+    public function register(string $name, string $email, string $password, string $confirmation): array
+    {
+        $errors = self::profileErrors($name, $email) + self::passwordErrors($password, $confirmation);
         if ($errors) {
             return $errors;
         }
@@ -43,7 +55,7 @@ final class AuthService
         return [];
     }
 
-    public function authenticate(string $email, string $password): ?int
+    public function authenticate(string $email, string $password): ?array
     {
         $user = $this->users->credentials($email);
         // Also perform bcrypt work for unknown addresses.
@@ -51,6 +63,6 @@ final class AuthService
         if (strlen($password) > 72 || str_contains($password, "\0") || !password_verify($password, $hash)) {
             return null;
         }
-        return $user && $user['is_active'] ? (int) $user['id'] : null;
+        return $user && $user['is_active'] ? ['id' => $user['id'], 'stamp' => User::stamp($user)] : null;
     }
 }

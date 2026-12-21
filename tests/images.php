@@ -34,7 +34,7 @@ function expectPhoto(bool $ok, string $label): void
 }
 
 // Real HTTP multipart requests exercise PHP upload handling and session cookies.
-function visit(string $path, ?array $form = null, array $photos = []): array
+function visit(string $path, ?array $form = null, array $photos = [], string $fieldName = 'photos'): array
 {
     static $cookie = '';
     $headers = ["Cookie: $cookie"];
@@ -46,7 +46,7 @@ function visit(string $path, ?array $form = null, array $photos = []): array
             $body .= "--$boundary\r\nContent-Disposition: form-data; name=\"$field\"\r\n\r\n$value\r\n";
         }
         foreach ($photos as $bytes) {
-            $body .= "--$boundary\r\nContent-Disposition: form-data; name=\"photos[]\"; filename=\"test.jpg\"\r\n"
+            $body .= "--$boundary\r\nContent-Disposition: form-data; name=\"{$fieldName}[]\"; filename=\"test.jpg\"\r\n"
                 . "Content-Type: image/jpeg\r\n\r\n$bytes\r\n";
         }
         $body .= "--$boundary--\r\n";
@@ -99,6 +99,16 @@ try {
     $owner = $db->lastInsertId();
     $login = ['_token' => formToken('/login'), 'email' => $email, 'password' => $password];
     expectPhoto(visit('/login', $login)[0] === 303, 'HTTP login');
+    mkdir(ImageService::PROFILES, 0755, true);
+    $profile = ['_token' => formToken('/profile'), '_method' => 'PATCH', 'name' => 'Account', 'email' => $email];
+    expectPhoto(visit('/profile', $profile, ['invalid'], 'avatar')[0] === 422, 'invalid avatar');
+    expectPhoto(visit('/profile', $profile, $photos, 'avatar')[0] === 422, 'single avatar only');
+    expectPhoto(visit('/profile', $profile, [$photos[1]], 'avatar')[0] === 303, 'avatar upload');
+    [$code, $avatar] = visit('/profile/avatar');
+    expectPhoto($code === 200 && imagecreatefromstring($avatar) && !str_contains($avatar, 'test-metadata-marker'), 'private avatar response');
+    $firstAvatar = glob(ImageService::PROFILES . '*.webp')[0];
+    expectPhoto(visit('/profile', $profile, [$photos[2]], 'avatar')[0] === 303
+        && !file_exists($firstAvatar) && count(glob(ImageService::PROFILES . '*.webp')) === 1, 'avatar replacement');
     $form = ['_token' => formToken('/my-books/create'), 'title' => 'Fixture', 'author' => 'Test',
         'condition' => 'new', 'language' => 'English', 'price' => '1.500',
         'category_id' => $db->query('SELECT MIN(id) FROM categories')->fetchColumn()];

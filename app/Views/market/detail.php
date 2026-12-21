@@ -33,7 +33,14 @@ $metadata = [
         <p class="eyebrow mb-5"><?= $book['is_sold'] ? 'Sold' : 'Available' ?> · <?= ucfirst($book['condition']) ?></p>
         <h1><?= $escape($title) ?></h1>
         <p class="mt-3 text-xl text-muted">by <?= $escape($book['author']) ?></p>
-        <p class="my-6 text-2xl font-semibold">BHD <?= $escape($book['price']) ?></p>
+        <div class="my-6 flex flex-wrap items-center justify-between gap-3">
+            <p class="text-2xl font-semibold">BHD <?= $escape($book['price']) ?></p>
+            <?php if ($signedIn):
+                $copy = $book;
+                $showLabel = true;
+                require __DIR__ . '/../components/favorite.php';
+            endif ?>
+        </div>
         <div class="rounded-2xl bg-[#e6ecdf] p-5">
             <p>Listed by <strong><?= $escape($book['seller']) ?></strong></p>
             <p class="mt-2 text-sm text-muted">Contact Seller unavailable<?= $book['is_sold'] ? ' — this copy is sold.' : '. Messaging is coming later.' ?></p>

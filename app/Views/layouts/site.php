@@ -21,6 +21,7 @@
         <nav aria-label="Marketplace" class="order-last mt-3 flex w-full justify-between gap-3 border-t border-forest/10 pt-3 text-sm lg:order-none lg:mt-0 lg:w-auto lg:gap-8 lg:border-0 lg:pt-0">
             <a class="link" href="/books">Browse books</a>
             <a class="link" href="/categories">Categories</a>
+            <?php if ($signedIn): ?><a class="link" href="/favorites">Favorites</a><?php endif ?>
             <a class="link text-rust" href="/my-books/create">Sell a book</a>
         </nav>
         <nav aria-label="Account" class="flex items-center gap-3 sm:gap-7">
@@ -38,6 +39,9 @@
     </div>
 </header>
 <main id="main" class="wrap flex flex-1 flex-col justify-center py-10 lg:py-16">
+    <?php if ($feedback = \BookLoop\Core\Session::pull('favorite')): ?>
+        <p role="status" class="mb-5 rounded-xl bg-[#e6ecdf] p-4"><?= $escape($feedback) ?></p>
+    <?php endif ?>
     <?= $content ?>
 </main>
 <footer class="border-t border-forest/15">

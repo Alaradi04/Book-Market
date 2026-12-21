@@ -14,14 +14,44 @@ final class User
 
     public function active(int $id): ?array
     {
-        $query = $this->db->prepare('SELECT id, name, role FROM users WHERE id = ? AND is_active = 1');
+        $query = $this->db->prepare('SELECT id, name, role, email, password_hash, profile_image FROM users WHERE id = ? AND is_active = 1');
+        $query->execute([$id]);
+        $row = $query->fetch();
+        if (!$row) {
+            return null;
+        }
+        $row['stamp'] = self::stamp($row);
+        unset($row['password_hash']);
+        return $row;
+    }
+
+    public static function stamp(array $row): string
+    {
+        return hash('sha256', $row['email'] . "\0" . $row['password_hash']);
+    }
+
+    public function lockAccount(int $id): ?array
+    {
+        $query = $this->db->prepare('SELECT email, password_hash, profile_image FROM users
+            WHERE id = ? AND is_active = 1 FOR UPDATE');
         $query->execute([$id]);
         return $query->fetch() ?: null;
     }
 
+    public function updateProfile(int $id, string $name, string $email, ?string $avatar): void
+    {
+        $this->db->prepare('UPDATE users SET name=?, email=?, profile_image=? WHERE id=?')
+            ->execute([$name, $email, $avatar, $id]);
+    }
+
+    public function changePassword(int $id, string $hash): void
+    {
+        $this->db->prepare('UPDATE users SET password_hash=? WHERE id=?')->execute([$hash, $id]);
+    }
+
     public function credentials(string $email): ?array
     {
-        $query = $this->db->prepare('SELECT id, password_hash, is_active FROM users WHERE email = ?');
+        $query = $this->db->prepare('SELECT id, email, password_hash, is_active FROM users WHERE email = ?');
         $query->execute([$email]);
         return $query->fetch() ?: null;
     }

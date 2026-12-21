@@ -11,35 +11,40 @@ use Throwable;
 final class ImageService
 {
     public const DIRECTORY = __DIR__ . '/../../storage/uploads/books/';
+    public const PROFILES = __DIR__ . '/../../storage/uploads/profiles/';
 
-    public static function path(string $name): ?string
+    public static function path(string $name, bool $profile = false): ?string
     {
         if (!preg_match('/^[a-f0-9]{48}\.webp$/D', $name)) {
             return null;
         }
-        $file = self::DIRECTORY . $name;
-        if (is_link($file) || !is_file($file) || dirname(realpath($file) ?: '') !== realpath(self::DIRECTORY)) {
+        $directory = $profile ? self::PROFILES : self::DIRECTORY;
+        $file = $directory . $name;
+        if (is_link($file) || !is_file($file) || dirname(realpath($file) ?: '') !== realpath($directory)) {
             return null;
         }
         return $file;
     }
 
-    public static function remove(array $names): void
+    public static function remove(array $names, bool $profile = false): void
     {
         foreach ($names as $name) {
-            $file = self::path($name);
+            $file = self::path($name, $profile);
             if ($file && !@unlink($file)) {
                 error_log('BookLoop: detached photo needs cleanup');
             }
         }
     }
 
-    public static function prepare(array $files): array
+    public static function prepare(array $files, bool $profile = false): array
     {
         if (!$files) {
             return [];
         }
         $errors = $files['error'] ?? null;
+        if ($profile && (!is_array($errors) || count($errors) !== 1)) {
+            throw new InvalidArgumentException('Choose a single profile picture.');
+        }
         if (!is_array($errors) || !array_is_list($errors) || count($errors) > 5) {
             throw new InvalidArgumentException('Select up to five photos.');
         }
@@ -55,16 +60,16 @@ final class ImageService
                     || filesize($tmp) > 5 * 1024 * 1024) {
                     throw new InvalidArgumentException('Upload failed. Each photo must be at most 5 MB.');
                 }
-                $paths[] = self::encode($tmp);
+                $paths[] = self::encode($tmp, $profile);
             }
             return $paths;
         } catch (Throwable $error) {
-            self::remove($paths);
+            self::remove($paths, $profile);
             throw $error;
         }
     }
 
-    private static function encode(string $tmp): string
+    private static function encode(string $tmp, bool $profile): string
     {
         $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($tmp);
         $size = @getimagesize($tmp);
@@ -81,7 +86,7 @@ final class ImageService
             throw new InvalidArgumentException('This image could not be decoded.');
         }
 
-        $scale = min(1, 2000 / max($width, $height));
+        $scale = min(1, ($profile ? 512 : 2000) / max($width, $height));
         $w = max(1, (int) round($width * $scale));
         $h = max(1, (int) round($height * $scale));
         // Copy pixels onto a fresh canvas to discard EXIF, location and other metadata.
@@ -90,7 +95,7 @@ final class ImageService
         imagesavealpha($canvas, true);
         imagecopyresampled($canvas, $image, 0, 0, 0, 0, $w, $h, $width, $height);
         $name = bin2hex(random_bytes(24)) . '.webp';
-        $file = self::DIRECTORY . $name;
+        $file = ($profile ? self::PROFILES : self::DIRECTORY) . $name;
         ob_start();
         try {
             if (!imagewebp($canvas, null, 85)) {
@@ -112,7 +117,7 @@ final class ImageService
                 throw new RuntimeException('Photo encoding failed');
             }
         } catch (Throwable $error) {
-            self::remove([$name]);
+            self::remove([$name], $profile);
             throw $error;
         } finally {
             if (is_resource($stream)) {
