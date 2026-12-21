@@ -3,7 +3,8 @@
 !.env.example
 /vendor/
 /node_modules/
-/storage/uploads/
+/storage/uploads/*
+!/storage/uploads/.gitkeep
 /storage/logs/
 /.phpunit.cache/
 /.phpunit.result.cache
