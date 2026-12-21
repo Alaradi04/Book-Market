@@ -1,0 +1,26 @@
+# BookLoop
+
+A proposed marketplace for individual new and used books in Bahrain. Readers discover copies, save favorites and offer their own books. Sellers report availability. BookLoop handles neither money nor delivery.
+
+**Phase 6 · Authentication.** Follow the [Docker setup](docs/development-guide.md#phase-3-docker-environment), including Composer autoload generation, and the [database guide](docs/development-guide.md#phase-4-database). [Register](http://localhost:8080/register) or [sign in](http://localhost:8080/login). The dashboard pages are temporary. See [authentication checks and first administrator](docs/development-guide.md#phase-6-authentication) and [agent instructions](AGENTS.md).
+
+1. [Requirements, risks and MVP acceptance](docs/requirements.md)
+2. [MVC architecture, workflows and proposed tree](docs/architecture.md)
+3. [Database ERD and index rationale](docs/database.md)
+4. [Routes and access rules](docs/routes.md)
+5. [Implementation roadmap](docs/roadmap.md)
+6. [Development guide and planned commands](docs/development-guide.md)
+
+## Phase 7 · Shared interface
+
+Open the [homepage](http://localhost:8080/) for the new BookLoop layout. See the [Tailwind build guide](docs/development-guide.md#phase-7-shared-interface) after changing views or styles. Discovery and selling features are previews until later phases.
+
+## Phase 8 · Book management
+
+Sign in to [My books](http://localhost:8080/my-books) to preview the entry form. Creating a copy from the browser remains disabled until Phase 9 provides validated uploads. The [inventory guide](docs/development-guide.md#phase-8-book-management) covers isolated testing and validation rules.
+
+## Planned stack
+
+Native PHP 8.3+, Composer PSR-4, Apache, MySQL 8.x through PDO, PHP sessions, server-rendered HTML5, locally compiled Tailwind CSS and vanilla JavaScript. Development uses Git, Docker Compose, phpMyAdmin and PHPUnit.
+
+Serve only public/ and protect secrets and uploads. Setup, migration, build and test instructions are provisional until implemented. The MVP stops at discovery and inventory management. Private messaging and abuse controls come later.

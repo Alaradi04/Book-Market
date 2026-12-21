@@ -1,0 +1,230 @@
+# Development guide
+
+## Phase 1 review
+
+The workspace began empty without Git metadata or dependencies. Read README.md and preview Mermaid diagrams. Trace a seller marking a copy sold from the route through the service to the database and back to the visible pages. Compare the result with the MVP checklist.
+
+Run these read-only checks in PowerShell from the project root.
+
+```powershell
+Get-ChildItem -Recurse -File
+Select-String -Path docs/*.md -Pattern '^```mermaid'
+```
+
+Exercise — Write down what a guest, the owner and a member who saved a copy should see after it sells. Repeat after the seller is deactivated.
+
+## Phase 2 project initialization
+
+Use PHP 8.3+ and Composer 2. Run from the repository root in PowerShell.
+
+```powershell
+git status --short --branch
+git check-ignore .env vendor/autoload.php storage/uploads/books/example.jpg
+composer validate --strict
+composer dump-autoload --optimize --strict-psr
+php -r "require 'vendor/autoload.php'; echo BookLoop\Core\Application::NAME, PHP_EOL;"
+```
+
+Expect BookLoop. Composer strips the BookLoop namespace prefix, maps it to app/ and converts the remaining namespace separators to directories. Core\Application therefore loads from app/Core/Application.php. The class holds the shared brand name. Generated vendor files stay local. Add the other proposed directories when they have real contents.
+
+Git ignores local files during tracking. Docker uses a separate ignore file when preparing build context. Neither protects files from the host web server.
+
+Exercise — Predict the path for BookLoop\Models\Book using the same mapping.
+
+## Before setup
+
+The workspace sits under XAMPP htdocs. Host Apache could expose private files independently of Docker. Move outside that root or deny host access before creating secrets. Verify host requests cannot retrieve private files. Only public/ should be served.
+
+Planned prerequisites are Git, Docker with Compose, Node.js and npm for local Tailwind builds. PHP and Composer will run inside the app container. Keep real environment files out of Git and build contexts. Use a limited application database account and separate migration credentials.
+
+An image packages runtime software. A container is a running instance of an image. A bind mount exposes local source edits to the app. Named volumes preserve MySQL data and uploads independently of containers. The Compose network lets PHP and phpMyAdmin reach db on port 3306 without publishing MySQL. Bind app and phpMyAdmin to loopback ports 8080 and 8081 respectively.
+
+## Phase 3 Docker environment
+
+Start Docker Desktop in Linux container mode. Use PowerShell from the repository root. Keep the populated environment file outside the bind mount so Apache cannot read the root password. The following creates it once with two random passwords. Keep this file for subsequent starts. MySQL initialization only runs on a fresh volume and editing the file later does not rotate database passwords.
+
+```powershell
+$env:COMPOSE_ENV_FILES = Join-Path $HOME 'bookloop.env'
+if (!(Test-Path -LiteralPath $env:COMPOSE_ENV_FILES)) {
+    $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+    $lines = foreach ($key in 'DB_PASSWORD','DB_ROOT_PASSWORD') {
+        $bytes = New-Object byte[] 32
+        $rng.GetBytes($bytes)
+        "$key=$([Convert]::ToBase64String($bytes))"
+    }
+    $rng.Dispose()
+    $lines | Set-Content -Encoding ascii -LiteralPath $env:COMPOSE_ENV_FILES
+}
+docker info --format '{{.ServerVersion}}'
+docker compose config --quiet
+docker compose build
+docker compose up -d --wait
+docker compose ps
+docker compose exec app apachectl -t
+docker compose exec app php -m
+docker compose exec app composer validate --strict
+docker compose exec app composer dump-autoload -o --strict-psr
+docker compose exec app php -r "require 'vendor/autoload.php'; echo BookLoop\Core\Application::NAME, PHP_EOL;"
+curl.exe -i http://localhost:8080/health
+curl.exe -i http://localhost:8080/composer.json
+curl.exe -i http://localhost:8080/.env
+curl.exe -I http://localhost:8081/
+```
+
+Repeat the COMPOSE_ENV_FILES assignment in each new shell. Alternatively use docker compose --env-file "$HOME/bookloop.env" before each subcommand. If docker info fails, resolve Docker Desktop engine startup first. Avoid sharing expanded Compose configuration or credentials.
+
+Expect PHP 8.3 with gd, mbstring, fileinfo and pdo_mysql. Apache rewrites /health to public/index.php. PHP connects to db using PDO and runs SELECT 1. Expect HTTP 200 with a readiness message, or 503 if MySQL is unavailable. Private paths should return 403 or 404. Check the XAMPP host separately. Visit http://localhost:8081 for phpMyAdmin and use bookloop with DB_PASSWORD from the private file. The account can read and change rows on bookloop only. The local MySQL root account stays in the database container. No application tables exist yet.
+
+To follow logs, use Ctrl+C to stop following. The down command preserves named volumes. Avoid the volumes removal flag.
+
+```powershell
+docker compose logs -f
+docker compose down
+```
+
+### Phase 3 verification
+
+Docker Desktop recovered after a restart. The local build ran PHP 8.3.38 with all four required extensions and loaded the Composer class. Apache passed its syntax check. The health endpoint and phpMyAdmin returned 200. Requests for /.env, /.git/config and /composer.json on port 8080 returned 404. This checks Docker Apache only.
+
+Recreating the containers preserved the MySQL server UUID, application grants and a temporary file created as www-data. The probe file was removed. The bookloop account had SELECT, INSERT, UPDATE and DELETE on the empty bookloop database. Phase 4 will need separate migration privileges.
+
+Exercise — Compare the upload and database volume names in docker compose config --volumes with the mounts in compose.yaml. Explain why rebuilding PHP should preserve both.
+
+## Phase 4 database
+
+With Docker running, execute these commands from the project root in Windows PowerShell. The runner defaults to the private bookloop.env in your home directory. It pipes SQL to the MySQL client inside db. The local root account handles schema changes. PHP retains its limited application account.
+
+```powershell
+.\database\run.cmd migrate test
+.\database\run.cmd seed test
+.\database\run.cmd check test
+```
+
+The test target creates bookloop_test. Use a dedicated baseline with only the seeded categories. Checks run in a temporary stored procedure and roll back fixture rows. Auto-increment counters may advance. The runner rejects check without test.
+
+For a fresh development database, run these commands once.
+
+```powershell
+.\database\run.cmd migrate
+.\database\run.cmd seed
+```
+
+Migration 001 creates parent tables before dependent tables. MySQL commits DDL statements individually. Repeating this initial migration skips existing tables and cannot repair schema drift. Add a new numbered migration and update the runner for future changes. There is no migration history table. The seeder skips existing names or slugs. Run one operator at a time.
+
+On MySQL 8.4.13 the isolated migration and seed each ran twice. The checks accepted duplicate ISBNs and titles, zero price, multiple secondary photos and valid sold and relisted states. They rejected duplicate favorites and emails, a second primary photo, a negative price, inconsistent sale state, a missing category reference and deletion of a referenced category. EXPLAIN selected recent_feed and price_feed on two fixture rows. This verifies query plans on small data only. Development has five InnoDB tables and 13 seeded categories.
+
+Exercise — Open phpMyAdmin, select bookloop and run the read-only query below. Predict which columns enforce uniqueness before checking the Structure tab.
+
+```sql
+SELECT name, slug FROM categories ORDER BY name;
+```
+
+## Phase 5 HTTP infrastructure
+
+Apache forwards requests to public/index.php. Composer loads the core classes. Request separates the path from query parameters. Session starts for browser pages. The router matches routes/web.php in registration order, checks the effective method and validates CSRF for writes. The handler receives the request followed by captured path values in order. HomeController returns a rendered view or queries MySQL via Database::connect(). Response sends status, headers and body.
+
+Use trusted template names, local redirect destinations and escaped values. A flash notice survives until Session::pull reads it once. Authentication and role checks are pending. Keep protected routes unregistered until those checks exist.
+
+From PowerShell with the containers running, run the following. Generate the autoloader before the first HTTP request on a fresh checkout.
+
+```powershell
+$env:COMPOSE_ENV_FILES = Join-Path $HOME 'bookloop.env'
+docker compose exec -T app composer dump-autoload -o --strict-psr
+docker compose exec -T app php tests/core.php
+curl.exe -i http://localhost:8080/
+curl.exe -i http://localhost:8080/health
+curl.exe -i http://localhost:8080/missing
+curl.exe -i -X POST http://localhost:8080/health
+```
+
+Expect twelve PASS lines and one intentional RuntimeException log from the 500 test. The four HTTP statuses should be 200, 200, 404 and 405. Test handlers exist only in the CLI script. No database records are written.
+
+Exercise — Change the slug in the CLI test to contain an underscore. Predict the response using the pattern in Router, then restore the original test.
+
+## Phase 6 authentication
+
+Registration creates a regular account and redirects to login. AuthController accepts explicit fields. AuthService validates credentials and User runs prepared queries. Passwords require 12 characters minimum and 72 bytes maximum to avoid bcrypt truncation. Never enter a real personal password in local development.
+
+The router checks CSRF before Access middleware. Login rotates the session ID and saves only the user ID as identity. Access reloads the active account and role on protected requests. Logout clears session data, invalidates the previous ID and starts a fresh anonymous session. The member and admin dashboards are placeholders.
+
+LoginLimit locks a private file in container temporary storage. Each five-minute window allows five attempts per normalized email and IP pair and fifty per IP, including successes. Shared networks may share limits. CLI and web counters are separate. Container replacement clears counters. Revisit shared storage before scaling beyond one app container.
+
+### First administrator
+
+Register an account you control. Verify the account ID and email in phpMyAdmin and confirm ownership independently. Registration does not verify email. Run the following interactively from PowerShell and enter both values when prompted. This command changes privileges and refuses further promotions once an administrator exists.
+
+```powershell
+$env:COMPOSE_ENV_FILES = Join-Path $HOME 'bookloop.env'
+docker compose exec app php database/first-admin.php
+```
+
+### Repeat the isolated checks
+
+Prepare bookloop_test using Phase 4 first. This PowerShell block creates a temporary MySQL account restricted to the test users table. Run one copy at a time. The suite uses a random fixture and removes it afterward.
+
+```powershell
+$env:COMPOSE_ENV_FILES="$HOME/bookloop.env"
+function Invoke-AuthSql([string]$sql){$sql | docker compose exec -T db sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot'; if($LASTEXITCODE){throw 'Test account setup failed'}}
+$pw=[guid]::NewGuid().ToString('N')
+Invoke-AuthSql "CREATE USER 'bookloop_auth_test'@'%' IDENTIFIED BY '$pw';"
+try {
+Invoke-AuthSql "GRANT SELECT, INSERT, UPDATE, DELETE ON bookloop_test.users TO 'bookloop_auth_test'@'%';"
+docker compose exec -T -e DB_DATABASE=bookloop_test -e DB_USER=bookloop_auth_test -e DB_PASSWORD=$pw app php tests/auth.php
+if($LASTEXITCODE){throw 'Authentication test failed'}
+} finally {Invoke-AuthSql "DROP USER 'bookloop_auth_test'@'%';"}
+docker compose exec -T app php tests/core.php
+```
+
+Expect 16 authentication passes and 12 core passes. Exercise — Sign in as a regular member and open /admin/dashboard. Trace the 403 through routes/web.php and app/Middleware/Access.php.
+
+## Phase 7 shared interface
+
+Response::view renders a trusted PHP template into a buffer. Each page sets $title and escapes user values with $escape. layouts/site.php wraps the resulting HTML with navigation, skip link and footer. Signed-in navigation includes the CSRF-protected logout form. Authentication pages reuse components/field.php for labels, hints and errors. Password toggles use deferred vanilla JavaScript.
+
+Tailwind scans app/Views for complete class names. Edit resources/css/app.css and the PHP templates. Rebuild public/assets/css/app.css after changes. Keep the compiled CSS and package-lock.json with the source. The browser needs no CDN or Node service.
+
+Run from the project root in PowerShell. Use npm ci on a fresh checkout or after lockfile changes. These commands use a temporary Node container.
+
+```powershell
+docker run --rm -v "${PWD}:/work" -w /work node:22-bookworm-slim npm ci
+docker run --rm -v "${PWD}:/work" -w /work node:22-bookworm-slim npm run build
+```
+
+With a local Node 22 installation, npm ci and npm run build also work. Use npm run watch for continuous development. Avoid sharing node_modules between Windows and Linux because the CLI uses platform-specific binaries.
+
+The build and all 28 core and authentication checks passed. Edge previews covered a 1200px homepage, a 350px homepage and 390px registration. Exercise — Tab through registration, reveal a sample password with the keyboard, then disable JavaScript and check that the password fields remain usable.
+
+## Phase 8 book management
+
+Sign in and open /my-books. The inventory shows 12 copies per page. The create page previews the shared form. No browser route can publish until Phase 9 prepares and validates the first image. Only isolated tests supply a fixture path. No real photo files are created.
+
+Access middleware checks the session. BookController loads categories and delegates writes to BookService. The service locks the active account and target copy, verifies ownership or admin access, then calls Book for SQL. Category locks keep a selection valid through commit. Failed operations roll back. Successful changes redirect with a flash message. Deletion requires confirmation and sets deleted_at.
+
+Use decimal BHD strings with up to seven whole digits and three fractional digits. Years range from 1 through the current year. ISBN input loses spaces and hyphens before checksum verification. The form allows multiple physical copies with the same ISBN.
+
+Run this PowerShell block from the project root after the Phase 4 test migration and seed. It grants a temporary test user access to bookloop_test only and removes it afterward.
+
+```powershell
+$env:COMPOSE_ENV_FILES="$HOME/bookloop.env"
+function Invoke-AuthSql([string]$sql){$sql | docker compose exec -T db sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot'; if($LASTEXITCODE){throw 'Test account setup failed'}}
+$pw=[guid]::NewGuid().ToString('N')
+Invoke-AuthSql "CREATE USER 'bookloop_books_test'@'%' IDENTIFIED BY '$pw';"
+try {
+Invoke-AuthSql "GRANT SELECT, INSERT, UPDATE, DELETE ON bookloop_test.* TO 'bookloop_books_test'@'%';"
+docker compose exec -T -e DB_DATABASE=bookloop_test -e DB_USER=bookloop_books_test -e DB_PASSWORD=$pw app php tests/books.php
+if($LASTEXITCODE){throw 'Book test failed'}
+} finally {Invoke-AuthSql "DROP USER 'bookloop_books_test'@'%';"}
+```
+
+Expect 27 passes. The tests dispatch requests through the router and use the service directly for creation. Exercise — Change the last digit of the ISBN-13 fixture, predict which check will fail and restore it after testing.
+
+## Proposed commands for later phases
+
+The PHPUnit suite is still pending.
+
+```powershell
+docker compose exec app composer install
+docker compose exec app vendor/bin/phpunit
+```
+
+Migrations version schema changes. Seeders supply initial categories. Require an explicit test environment and a dedicated test database with credentials restricted to it. Abort before any reset if the target is missing, ambiguous or shared with development or production. Never use destructive tests on live data.

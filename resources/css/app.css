@@ -1,0 +1,40 @@
+@import "tailwindcss" source(none);
+@source "../../app/Views";
+
+@theme {
+    --color-forest: #244c38;
+    --color-muted: #52635b;
+    --color-rust: #9e4826;
+    --font-display: Georgia, "Times New Roman", serif;
+}
+@layer base {
+    body { @apply bg-[#f8f7f2] text-forest antialiased; font-family: Arial, sans-serif; }
+    h1, h2 { @apply font-display tracking-tight; line-height: 1.04; }
+    h1 { font-size: clamp(2.2rem, 4vw, 3.5rem); }
+    :focus-visible { outline: 3px solid #ad4c23; outline-offset: 4px; }
+    button { cursor: pointer; }
+    input:not([type=hidden]) { @apply w-full rounded-lg border border-[#85988b] bg-white px-3 py-3 text-gray-900; }
+    input[autocomplete$="password"] { padding-inline-end: 4.5rem; }
+    input[aria-invalid] { @apply border-red-700; }
+}
+@layer components {
+    .wrap { width: min(90%, 1160px); margin-inline: auto; }
+    .brand { @apply inline-flex items-center gap-2 font-display text-3xl font-bold tracking-tight; }
+    .btn { @apply inline-flex min-h-12 items-center justify-center gap-4 rounded-full bg-forest px-7 py-3 font-semibold text-white transition-colors hover:bg-[#153326] motion-reduce:transition-none; }
+    .small { @apply min-h-11 px-5 py-2 text-sm; }
+    .link { @apply font-semibold underline-offset-4 hover:underline; }
+    .eyebrow { @apply text-xs font-bold tracking-[0.17em] text-rust uppercase; }
+    .panel { @apply rounded-3xl border border-forest/15 bg-white p-6 shadow-sm sm:p-10; }
+    .error { @apply mt-1 text-sm text-red-800; }
+    .toggle { @apply absolute inset-y-0 end-0 px-4 text-sm font-bold hover:underline; }
+    .hero { font-size: clamp(3.15rem, 6.5vw, 5.6rem); letter-spacing: -.05em; }
+    @media (max-width: 460px) {
+        .brand { font-size: 1.3rem; gap: .25rem; }
+        .brand svg { width: 25px; }
+        .small { padding-inline: .75rem; }
+        nav { font-size: .85rem; }
+    }
+    @media (max-width: 360px) {
+        header .wrap { flex-wrap: wrap; justify-content: center; }
+    }
+}

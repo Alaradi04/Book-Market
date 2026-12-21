@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 500">
+<defs>
+  <pattern id="paper" width="10" height="6" patternUnits="userSpaceOnUse"><rect width="10" height="6" fill="#fff0ce"/><path d="M0 5H10" stroke="#c49d6b" opacity=".5"/></pattern>
+  <path id="leaf" d="M0 0Q-58 -6 -61 -71Q-5 -57 0 0" fill="#52755b"/>
+  <path id="spark" d="M0 -24Q2 -2 16 0Q2 2 0 24Q-2 2 -16 0Q-2 -2 0 -24" fill="#ad512d"/>
+  <g id="book">
+    <path d="M0 0H330V74H0Q-36 37 0 0" fill="currentColor"/>
+    <path d="M13 5H323Q306 36 323 69H13Q-10 37 13 5" fill="url(#paper)"/>
+    <path d="M-52 0H73Q42 37 73 74H-52Q-87 37 -52 0" fill="currentColor"/>
+    <path d="M-43 4Q-72 37 -43 70M-36 4Q-65 37 -36 70M49 4Q20 37 49 70M42 4Q13 37 42 70" fill="none" stroke="#f8d792" stroke-width="3"/>
+    <path d="M-11 20L0 37L-11 54L-22 37Z" fill="#ffdc97"/>
+  </g>
+</defs>
+<circle cx="302" cy="249" r="219" fill="#efe5d0"/>
+<circle cx="361" cy="134" r="72" fill="#e8ac55"/>
+<ellipse cx="300" cy="442" rx="251" ry="15" fill="#dfd9c5"/>
+<g fill="none" stroke="#315542" stroke-width="5">
+  <path d="M205 311Q86 203 137 97M407 320Q519 225 517 102"/>
+</g>
+<use href="#leaf" transform="translate(134 111) rotate(48) scale(.86)"/>
+<use href="#leaf" transform="translate(124 167) rotate(-17)"/>
+<use href="#leaf" transform="translate(131 199) rotate(77) scale(.9)"/>
+<use href="#leaf" transform="translate(151 248) rotate(-31) scale(1.2)"/>
+<use href="#leaf" transform="translate(515 132) rotate(73) scale(.8)"/>
+<use href="#leaf" transform="translate(509 172) rotate(8) scale(.8)"/>
+<use href="#leaf" transform="translate(497 207) rotate(101) scale(.95)"/>
+<use href="#leaf" transform="translate(467 250) rotate(12) scale(.85)"/>
+<use href="#leaf" transform="translate(442 288) rotate(114) scale(1.12)"/>
+<use href="#spark" x="221" y="79"/>
+<use href="#spark" x="61" y="296"/>
+<use href="#spark" x="551" y="374"/>
+<use href="#spark" transform="translate(270 125) scale(.55)"/>
+<g transform="translate(155 361) scale(1.08)" color="#244c38"><use href="#book"/></g>
+<g transform="translate(457 287) scale(-.99 1)" color="#b85231"><use href="#book"/></g>
+<path d="M212 315H248V406L230 389L212 406Z" fill="#d7983e"/>
+<g transform="translate(169 221) rotate(-1) scale(.97 .89)" color="#d49739"><use href="#book"/></g>
+<g transform="translate(402 152) rotate(4) scale(-.77 .88)" color="#386760"><use href="#book"/></g>
+<path d="M283 175h29l-6 63-13-15-15 12Z" fill="#b55232"/>
+</svg>
