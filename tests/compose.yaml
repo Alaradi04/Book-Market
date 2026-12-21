@@ -1,0 +1,42 @@
+services:
+  test-db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: bookloop_test
+      MYSQL_USER: bookloop_books_test
+      MYSQL_PASSWORD: ${BOOKLOOP_TEST_PASSWORD:?Generate a fresh test password}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_ROOT_HOST: localhost
+    tmpfs:
+      - /var/lib/mysql
+    volumes:
+      - ../database/migrations/001_marketplace.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ../database/seeders/001_categories.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+      - ./permissions.sql:/docker-entrypoint-initdb.d/03-permissions.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -h 127.0.0.1 -u bookloop_books_test bookloop_test -e 'SELECT id FROM categories LIMIT 1'"]
+      interval: 2s
+      timeout: 4s
+      retries: 45
+  tests:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    depends_on:
+      test-db:
+        condition: service_healthy
+    environment:
+      APP_ENV: testing
+      DB_HOST: test-db
+      DB_DATABASE: bookloop_test
+      DB_USER: bookloop_books_test
+      DB_PASSWORD: ${BOOKLOOP_TEST_PASSWORD:?Generate a fresh test password}
+    user: www-data
+    volumes:
+      - ..:/var/www/html:ro
+    tmpfs:
+      - /var/www/html/storage/uploads:mode=1777
+    command: ["php", "vendor/bin/phpunit"]
+networks:
+  default:
+    internal: true
