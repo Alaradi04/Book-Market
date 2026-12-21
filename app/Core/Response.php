@@ -50,6 +50,11 @@ final readonly class Response
     {
         http_response_code($this->status);
         header('X-Content-Type-Options: nosniff');
+        header("Content-Security-Policy: default-src 'self'; img-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+        header('X-Frame-Options: DENY');
+        header('Referrer-Policy: no-referrer');
+        header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+        header('Cache-Control: private, no-store');
         foreach ($this->headers + ['Content-Type' => 'text/html; charset=utf-8'] as $name => $value) {
             header("$name: $value");
         }

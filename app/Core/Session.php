@@ -6,6 +6,24 @@ namespace BookLoop\Core;
 
 final class Session
 {
+    private const IDLE_LIMIT = 1800;
+    private const ABSOLUTE_LIMIT = 43200;
+
+    public static function signIn(array $identity): void
+    {
+        self::resetIdentity();
+        $_SESSION['user_id'] = $identity['id'];
+        $_SESSION['stamp'] = $identity['stamp'];
+        $_SESSION['signed_in_at'] = $_SESSION['last_seen'] = time();
+    }
+
+    public static function expired(array $session, int $now): bool
+    {
+        return !isset($session['last_seen'], $session['signed_in_at'])
+            || $now - $session['last_seen'] >= self::IDLE_LIMIT
+            || $now - $session['signed_in_at'] >= self::ABSOLUTE_LIMIT;
+    }
+
     public static function resetIdentity(): void
     {
         $_SESSION = [];
@@ -22,9 +40,19 @@ final class Session
             'use_only_cookies' => 1,
             'cookie_httponly' => true,
             'cookie_samesite' => 'Lax',
-            'cookie_secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+            'cookie_secure' => getenv('APP_ENV') === 'production'
+                || (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
         ])) {
             throw new \RuntimeException('Session unavailable');
+        }
+        if (isset($_SESSION['user_id'])) {
+            $now = time();
+            if (self::expired($_SESSION, $now)) {
+                self::resetIdentity();
+                self::flash('notice', 'Your session expired. Sign in again.');
+            } else {
+                $_SESSION['last_seen'] = $now;
+            }
         }
     }
 

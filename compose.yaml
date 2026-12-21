@@ -11,7 +11,7 @@ services:
       DB_USER: bookloop
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
     volumes:
-      - .:/var/www/html
+      - .:/var/www/html:ro
       - uploads:/var/www/html/storage/uploads
     depends_on:
       db:

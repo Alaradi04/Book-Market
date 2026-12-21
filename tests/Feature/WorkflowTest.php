@@ -19,7 +19,7 @@ final class WorkflowTest extends DatabaseTestCase
             'marketplace' => ['marketplace', 42],
             'favorites' => ['favorites', 20],
             'administration' => ['admin', 38],
-            'multipart uploads' => ['images', 27],
+            'multipart uploads' => ['images', 30],
         ];
     }
 

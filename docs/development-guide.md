@@ -1,5 +1,7 @@
 # Development guide
 
+For routine regression testing use the [Phase 15 runner](#phase-15-phpunit). Earlier phase-specific scripts document how individual checks were introduced.
+
 ## Phase 1 review
 
 The workspace began empty without Git metadata or dependencies. Read README.md and preview Mermaid diagrams. Trace a seller marking a copy sold from the route through the service to the database and back to the visible pages. Compare the result with the MVP checklist.
@@ -33,7 +35,7 @@ Exercise — Predict the path for BookLoop\Models\Book using the same mapping.
 
 ## Before setup
 
-The workspace sits under XAMPP htdocs. Host Apache could expose private files independently of Docker. Move outside that root or deny host access before creating secrets. Verify host requests cannot retrieve private files. Only public/ should be served.
+The workspace sits under XAMPP htdocs. Host Apache could expose private files independently of Docker. The root .htaccess denies access when Apache honors overrides. Keep secrets outside htdocs. Verify host requests cannot retrieve private files. Only public/ should be served.
 
 Planned prerequisites are Git, Docker with Compose, Node.js and npm for local Tailwind builds. PHP and Composer will run inside the app container. Keep real environment files out of Git and build contexts. Use a limited application database account and separate migration credentials.
 
@@ -63,7 +65,7 @@ docker compose ps
 docker compose exec app apachectl -t
 docker compose exec app php -m
 docker compose exec app composer validate --strict
-docker compose exec app composer dump-autoload -o --strict-psr
+docker run --rm -v "${PWD}:/work" -w /work $(docker compose images -q app) composer install --no-interaction
 docker compose exec app php -r "require 'vendor/autoload.php'; echo BookLoop\Core\Application::NAME, PHP_EOL;"
 curl.exe -i http://localhost:8080/health
 curl.exe -i http://localhost:8080/composer.json
@@ -129,7 +131,7 @@ From PowerShell with the containers running, run the following. Generate the aut
 
 ```powershell
 $env:COMPOSE_ENV_FILES = Join-Path $HOME 'bookloop.env'
-docker compose exec -T app composer dump-autoload -o --strict-psr
+docker run --rm -v "${PWD}:/work" -w /work $(docker compose images -q app) composer dump-autoload -o --strict-psr
 docker compose exec -T app php tests/core.php
 curl.exe -i http://localhost:8080/
 curl.exe -i http://localhost:8080/health
@@ -347,13 +349,34 @@ if($LASTEXITCODE){throw 'Admin test failed'}
 
 Expect 38 admin checks. The Phase 9 suite also verifies publishing as an admin. Exercise — Compare the category assignment count with the public available count for the same category. Identify how the two queries handle sold, hidden and deleted copies.
 
-## Proposed commands for later phases
+## Phase 15 PHPUnit
 
-The PHPUnit suite is still pending.
+Docker Desktop must be running in Linux container mode. On a fresh checkout, configure the private environment file and start the development stack as in Phase 3. Install the locked dependencies with development packages enabled. Use PowerShell from the repository root.
 
 ```powershell
-docker compose exec app composer install
-docker compose exec app vendor/bin/phpunit
+$env:COMPOSE_ENV_FILES = Join-Path $HOME 'bookloop.env'
+docker run --rm -v "${PWD}:/work" -w /work $(docker compose images -q app) composer install
+docker compose exec -T app composer validate --strict
+docker compose exec -T app php vendor/bin/phpunit --testsuite Unit
+.\tests\run.cmd
 ```
 
-Migrations version schema changes. Seeders supply initial categories. Require an explicit test environment and a dedicated test database with credentials restricted to it. Abort before any reset if the target is missing, ambiguous or shared with development or production. Never use destructive tests on live data.
+After installation, the last command runs both suites independently of the development stack. If Composer was installed without development dependencies, repeat composer install first. Run only the Unit suite directly in the app container. The feature guard deliberately refuses development settings.
+
+### What the runner does
+
+1. tests/run.cmd generates temporary credentials and a unique Docker Compose project name.
+2. tests/compose.yaml starts MySQL 8.4 on an internal network with no published ports. Initialization loads migration 001, the category seed and tests/permissions.sql. Add later migrations to this file in order when needed.
+3. The PHP runner sees a read-only project mount and temporary upload storage. DatabaseTestCase checks APP_ENV, host, schema, user and the database selected by MySQL before any feature test writes.
+4. PHPUnit discovers Unit and Feature through phpunit.xml. Database tests roll back fixtures. WorkflowTest runs scripts in child processes so their sessions, concurrent workers and local upload server remain independent.
+5. The launcher returns the test exit status after stopping and removing the project containers and network. Temporary MySQL data and uploads disappear with the containers. If interrupted, inspect Docker Desktop for the unique bookloop-tests project shown in the output.
+
+### Interpreting the result
+
+The verified baseline is 28 PHPUnit tests with 75 assertions. Nineteen are unit cases, two are native database feature tests and seven run the existing workflows. Those seven check exit codes, expected PASS counts and PHP diagnostics for 201 underlying checks. Do not add these counts to the PHPUnit test total. When adding a script check, update its expected count in WorkflowTest. Browser appearance and keyboard usability still require separate verification.
+
+Exercise — Add a case to AccountTest::passwords for exactly 72 UTF-8 bytes using 36 repetitions of the Arabic letter ب. Run the Unit command and compare it with the existing 37-letter case.
+
+## Phase 16 Security review
+
+The app reads the checkout through a read-only mount. Start the stack before using the Composer commands above. They use the same image in a temporary container with write access to generate vendor files. See the [security review](security.md) for checks and limitations.

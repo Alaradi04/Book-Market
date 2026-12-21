@@ -1,0 +1,3 @@
+# Deny host Apache access when this checkout sits inside XAMPP htdocs.
+# Docker serves public/ with AllowOverride None.
+Require all denied

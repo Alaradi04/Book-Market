@@ -41,9 +41,7 @@ final class AuthController
                 $identity = filter_var($email, FILTER_VALIDATE_EMAIL) && strlen($email) <= 255
                     ? $auth->authenticate($email, $password) : null;
                 if ($identity !== null) {
-                    Session::resetIdentity();
-                    $_SESSION['user_id'] = $identity['id'];
-                    $_SESSION['stamp'] = $identity['stamp'];
+                    Session::signIn($identity);
                     return Response::redirect('/dashboard');
                 }
                 $errors['login'] = 'Unable to sign in with these credentials.';

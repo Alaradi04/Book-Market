@@ -97,6 +97,13 @@ try {
     $db->prepare("INSERT INTO users(name,email,password_hash) VALUES ('Photo test',?,?)")
         ->execute([$email, password_hash($password, PASSWORD_DEFAULT)]);
     $owner = $db->lastInsertId();
+    [$status, , $headers] = visit('/login');
+    $headers = strtolower(implode("\n", $headers));
+    expectPhoto($status === 200 && str_contains($headers, 'httponly') && str_contains($headers, 'samesite=lax'), 'session cookie flags');
+    expectPhoto(str_contains($headers, "frame-ancestors 'none'") && str_contains($headers, "form-action 'self'")
+        && str_contains($headers, "img-src 'self' blob:") && str_contains($headers, 'x-content-type-options: nosniff'),
+        'page security headers and preview support');
+    expectPhoto(str_contains($headers, 'no-store') && !str_contains($headers, 'x-powered-by:'), 'private responses');
     $login = ['_token' => formToken('/login'), 'email' => $email, 'password' => $password];
     expectPhoto(visit('/login', $login)[0] === 303, 'HTTP login');
     mkdir(ImageService::PROFILES, 0755, true);

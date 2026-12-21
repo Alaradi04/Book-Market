@@ -43,7 +43,21 @@ Sign in, select a heart on [Browse books](http://localhost:8080/books), then ope
 
 Open [Administration](http://localhost:8080/admin/dashboard) from an administrator’s member dashboard. Manage [books](http://localhost:8080/admin/books), [users](http://localhost:8080/admin/users) and [categories](http://localhost:8080/admin/categories). See [first administrator setup](docs/development-guide.md#first-administrator) and [administration checks](docs/development-guide.md#phase-14-administration).
 
-## Planned stack
+## Phase 15 · Automated testing
+
+With Docker Desktop running and development dependencies installed, run the isolated suite from PowerShell.
+
+```powershell
+.\tests\run.cmd
+```
+
+See [PHPUnit setup and troubleshooting](docs/development-guide.md#phase-15-phpunit) for installation, unit-only checks and database isolation. The runner creates a fresh MySQL instance and temporary photo storage for each run.
+
+## Phase 16 Security review
+
+Rebuild with `docker compose up -d --build app` after loading the environment file. Sign in again after the rebuild. See the [security review](docs/security.md) for session limits, storage permissions and verification steps.
+
+## Technology stack
 
 Native PHP 8.3+, Composer PSR-4, Apache, MySQL 8.x through PDO, PHP sessions, server-rendered HTML5, locally compiled Tailwind CSS and vanilla JavaScript. Development uses Git, Docker Compose, phpMyAdmin and PHPUnit.
 
