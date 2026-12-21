@@ -7,7 +7,7 @@ $status = $data['status'];
 <section class="mx-auto w-full max-w-4xl">
     <div class="flex flex-wrap items-center justify-between gap-4">
         <h1>My books</h1>
-        <a href="/my-books/create" class="btn">Preview book form</a>
+        <a href="/my-books/create" class="btn">Add a book</a>
     </div>
     <nav aria-label="Availability" class="my-7 flex gap-5">
         <?php foreach (['all', 'available', 'sold'] as $filter): ?>
@@ -18,14 +18,16 @@ $status = $data['status'];
     <?php if (!$data['books']): ?>
         <div class="panel text-center">
             <h2 class="text-3xl">No books here yet</h2>
-            <p class="mt-3 text-muted">Publishing will open when photo uploads are ready.</p>
+            <p class="mt-3 text-muted">Add a book or check another availability filter.</p>
         </div>
     <?php endif ?>
     <?php foreach (array_slice($data['books'], 0, 12) as $book):
         $path = '/my-books/' . $book['id'];
         $sold = $book['is_sold'];
     ?>
-        <article class="panel mb-4">
+        <article class="panel mb-4 flow-root">
+            <img class="float-start me-5 mb-3 h-32 w-24 rounded-lg bg-stone-100 object-contain" loading="lazy"
+                src="<?= $book['cover'] ? '/images/' . $book['cover'] : '/assets/placeholder.svg' ?>" alt="Cover of <?= $escape($book['title']) ?>">
             <p class="eyebrow"><?= $sold ? 'Sold' : 'Available' ?> · <?= ucfirst($book['condition']) ?></p>
             <h2 class="my-3 text-3xl wrap-anywhere"><?= $escape($book['title']) ?></h2>
             <p class="wrap-anywhere"><?= $escape($book['author']) ?> · BHD <?= $escape($book['price']) ?></p>

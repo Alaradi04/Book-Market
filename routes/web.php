@@ -6,6 +6,7 @@ use BookLoop\Controllers\HomeController;
 use BookLoop\Core\Router;
 use BookLoop\Controllers\AuthController;
 use BookLoop\Controllers\BookController;
+use BookLoop\Controllers\ImageController;
 use BookLoop\Middleware\Access;
 
 $router = new Router();
@@ -26,7 +27,8 @@ $books = new BookController();
 $router->add('GET', '/my-books', Access::member($books->inventory(...)));
 $router->add('GET', '/my-books/create', Access::member($books->form(...)));
 $router->add('GET', '/my-books/{id}/edit', Access::member($books->form(...)));
-// Registration of POST /my-books waits for validated uploads in phase 9.
+$router->add('GET', '/images/{id}', (new ImageController())->show(...));
+$router->add('POST', '/my-books', Access::member($books->update(...)));
 $router->add('PATCH', '/my-books/{id}', Access::member($books->update(...)));
 $router->add('PATCH', '/my-books/{id}/status', Access::member($books->update(...)));
 $router->add('DELETE', '/my-books/{id}', Access::member($books->update(...)));

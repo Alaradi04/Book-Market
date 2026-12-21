@@ -9,6 +9,10 @@ use BookLoop\Core\Request;
 use BookLoop\Core\Response;
 use BookLoop\Core\Session;
 use BookLoop\Models\Book;
+use BookLoop\Models\BookImage;
+use BookLoop\Services\ImageService;
+use InvalidArgumentException;
+use PDO;
 use BookLoop\Models\Category;
 use BookLoop\Services\BookService;
 
@@ -40,15 +44,17 @@ final class BookController
                 return Response::error(403);
             }
         }
-        return $this->renderForm($id, $values, (new Category($db))->options());
+        return $this->renderForm($db, $id, $values);
     }
 
-    private function renderForm(?string $id, array $values, array $categories, array $errors = []): Response
+    private function renderForm(PDO $db, ?string $id, array $values, array $errors = []): Response
     {
-        return Response::view('books/form', compact('id', 'values', 'categories', 'errors'), $errors ? 422 : 200);
+        $categories = (new Category($db))->options();
+        $photos = $id ? (new BookImage($db))->gallery($id) : [];
+        return Response::view('books/form', compact('id', 'values', 'categories', 'photos', 'errors'), $errors ? 422 : 200);
     }
 
-    public function update(Request $request, array $user, string $id): Response
+    public function update(Request $request, array $user, ?string $id = null): Response
     {
         $action = match (true) {
             $request->effectiveMethod() === 'DELETE' => 'delete',
@@ -56,14 +62,28 @@ final class BookController
             default => 'save',
         };
         $db = Database::connect();
-        $result = (new BookService($db))->change($user['id'], $id, $action, $request->form);
+        $photos = [];
+        if ($action === 'save' && isset($request->files['photos'])) {
+            if ($id !== null) {
+                $book = (new Book($db))->find($id);
+                if (!$book || !BookService::canManage($user, $book)) {
+                    return Response::error($book ? 403 : 404);
+                }
+            }
+            try {
+                $photos = ImageService::prepare($request->files['photos']);
+            } catch (InvalidArgumentException $error) {
+                return $this->renderForm($db, $id, $request->form, ['photo' => $error->getMessage()]);
+            }
+        }
+        $result = (new BookService($db))->change($user['id'], $id, $action, $request->form, $photos);
         if ($result['status'] === 422) {
-            return $this->renderForm($id, $request->form, (new Category($db))->options(), $result['errors']);
+            return $this->renderForm($db, $id, $request->form, $result['errors']);
         }
         if ($result['status'] !== 303) {
             return Response::error($result['status']);
         }
-        Session::flash('books', $action === 'delete' ? 'Book removed.' : 'Book updated.');
+        Session::flash('books', !$id ? 'Book published.' : ($action === 'delete' ? 'Book removed.' : 'Book updated.'));
         return Response::redirect('/my-books');
     }
 }

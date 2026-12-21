@@ -20,10 +20,7 @@ $options = ['category_id' => $data['categories'], 'condition' => ['new' => 'New'
 <section class="mx-auto w-full max-w-3xl">
     <a class="link" href="/my-books">← My books</a>
     <h1 class="my-6"><?= $title ?></h1>
-    <?php if (!$id): ?>
-        <p class="mb-5 rounded-xl bg-amber-100 p-4">Form preview only. Publishing will open with photo uploads. Entries are not saved.</p>
-    <?php endif ?>
-    <form class="panel grid gap-5 sm:grid-cols-2" method="post" action="/my-books<?= $id ? '/' . $id : '' ?>">
+    <form class="panel grid gap-5 sm:grid-cols-2" method="post" enctype="multipart/form-data" action="/my-books<?= $id ? '/' . $id : '' ?>">
         <input type="hidden" name="_token" value="<?= Csrf::token() ?>">
         <?php if ($id): ?><input type="hidden" name="_method" value="PATCH"><?php endif ?>
         <?php foreach ($fields as $key => [$label, $type, $attrs]):
@@ -50,8 +47,30 @@ $options = ['category_id' => $data['categories'], 'condition' => ['new' => 'New'
             <?php if ($error): ?><p role="alert" class="error" id="<?= $key ?>-error"><?= $escape($error) ?></p><?php endif ?>
         </div>
         <?php endforeach ?>
+        <fieldset class="min-w-0 sm:col-span-2">
+            <legend class="font-display text-2xl">Book photos</legend>
+            <p class="my-2 text-sm text-muted" id="photo-help">Keep 1–5 JPEG, PNG or WebP photos, up to 5 MB and 16 megapixels each. The first photo is the cover by default. To replace a photo, mark it for removal and select a new file.</p>
+            <?php if ($data['errors']): ?>
+                <p class="error" role="alert"><?= $escape($data['errors']['photo'] ?? '') ?> Reselect any new files and check the cover before saving.</p>
+            <?php endif ?>
+            <label for="photos" class="text-sm font-semibold">Add photos</label>
+            <input type="file" id="photos" name="photos[]" multiple accept="image/jpeg,image/png,image/webp" aria-describedby="photo-help" <?= $id ? '' : 'required' ?>>
+            <p id="photo-status" class="mt-2 text-sm" aria-live="polite"></p>
+            <div id="gallery" class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <?php foreach ($data['photos'] as $i => $photo): ?>
+                    <div class="photo">
+                        <img src="/images/<?= $photo['id'] ?>" alt="Book photo <?= $i + 1 ?>">
+                        <label><input type="radio" name="primary" value="saved-<?= $photo['id'] ?>" <?= $photo['is_primary'] ? 'checked' : '' ?>> Cover</label>
+                        <label><input type="checkbox" name="remove[]" value="<?= $photo['id'] ?>"> Remove</label>
+                    </div>
+                <?php endforeach ?>
+            </div>
+            <template id="preview">
+                <div class="photo"><img alt=""><label><input type="radio" name="primary"> Cover</label></div>
+            </template>
+        </fieldset>
         <div class="flex items-center gap-6 sm:col-span-2">
-            <button class="btn disabled:cursor-not-allowed disabled:opacity-50" <?= $id ? '' : 'disabled' ?>><?= $id ? 'Save changes' : 'Publish book' ?></button>
+            <button class="btn"><?= $id ? 'Save changes' : 'Publish book' ?></button>
             <a class="link" href="/my-books">Cancel</a>
         </div>
     </form>

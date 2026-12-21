@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace BookLoop\Services;
 
 use BookLoop\Models\Book;
+use BookLoop\Models\BookImage;
+use InvalidArgumentException;
 use BookLoop\Models\Category;
 use PDO;
 
@@ -79,10 +81,12 @@ final class BookService
     }
 
     // Only a trusted caller can supply a prepared photo. Never read a path from the form.
-    public function change(int $actorId, ?string $id, string $action, array $input, ?string $photo = null): array
+    public function change(int $actorId, ?string $id, string $action, array $input, array $photos = []): array
     {
-        $this->db->beginTransaction();
+        $detached = [];
+        $committing = false;
         try {
+            $this->db->beginTransaction();
             $query = $this->db->prepare('SELECT id, role FROM users WHERE id = ? AND is_active = 1 FOR SHARE');
             $query->execute([$actorId]);
             $actor = $query->fetch();
@@ -101,17 +105,14 @@ final class BookService
 
             if ($action === 'save') {
                 $errors = $this->validate($input);
-                if ($id === null && !$photo) {
-                    $errors['photo'] = 'Publishing opens when photo uploads are available.';
+                if ($id === null && !$photos) {
+                    $errors['photo'] = 'Select at least one photo.';
                 }
                 if ($errors) {
                     return ['status' => 422, 'errors' => $errors];
                 }
-                $creating = $id === null;
                 $id = $this->books->save($id, $actorId, $input);
-                if ($creating) {
-                    $this->books->attachPrimary($id, $photo);
-                }
+                $detached = (new BookImage($this->db))->sync($id, $photos, $input);
             } elseif ($id !== null && $action === 'status' && in_array($input['is_sold'] ?? null, ['0', '1'], true)) {
                 $this->books->setSold($id, $input['is_sold'] === '1');
             } elseif ($id !== null && $action === 'delete' && ($input['confirm'] ?? null) === 'yes') {
@@ -119,12 +120,20 @@ final class BookService
             } else {
                 return ['status' => 400];
             }
+            // If the connection drops during commit, preserve both sets until reconciliation.
+            $committing = true;
             $this->db->commit();
+            ImageService::remove($detached);
             return ['status' => 303, 'id' => $id];
+        } catch (InvalidArgumentException $error) {
+            return ['status' => 422, 'errors' => ['photo' => $error->getMessage()]];
         } finally {
             // Validation and access failures also release locks immediately.
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();
+            }
+            if (!$committing) {
+                ImageService::remove($photos);
             }
         }
     }

@@ -25,7 +25,8 @@ final class Book
 
     public function inventory(int $seller, string $status, int $page): array
     {
-        $sql = 'SELECT id, title, author, price, `condition`, is_sold FROM books
+        $sql = 'SELECT id, title, author, price, `condition`, is_sold,
+                (SELECT id FROM book_images WHERE book_id = books.id AND is_primary = 1) AS cover FROM books
                 WHERE seller_id = ? AND deleted_at IS NULL';
         $params = [$seller];
         if ($status !== 'all') {
@@ -51,12 +52,6 @@ final class Book
         $sql = $id === null ? "INSERT INTO books SET $columns, seller_id = ?" : "UPDATE books SET $columns WHERE id = ?";
         $this->db->prepare($sql)->execute([...$params, $id ?? $actor]);
         return $id ?? $this->db->lastInsertId();
-    }
-
-    public function attachPrimary(string $id, string $path): void
-    {
-        $this->db->prepare('INSERT INTO book_images (book_id,image_path,is_primary) VALUES (?,?,1)')
-            ->execute([$id, $path]);
     }
 
     public function setSold(string $id, bool $sold): void

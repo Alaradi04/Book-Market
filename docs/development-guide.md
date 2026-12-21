@@ -196,7 +196,7 @@ The build and all 28 core and authentication checks passed. Edge previews covere
 
 ## Phase 8 book management
 
-Sign in and open /my-books. The inventory shows 12 copies per page. The create page previews the shared form. No browser route can publish until Phase 9 prepares and validates the first image. Only isolated tests supply a fixture path. No real photo files are created.
+Sign in and open /my-books. The inventory shows 12 copies per page. Creation and editing share a form. The Phase 8 suite uses fixture paths. Real multipart uploads are tested separately in Phase 9.
 
 Access middleware checks the session. BookController loads categories and delegates writes to BookService. The service locks the active account and target copy, verifies ownership or admin access, then calls Book for SQL. Category locks keep a selection valid through commit. Failed operations roll back. Successful changes redirect with a flash message. Deletion requires confirmation and sets deleted_at.
 
@@ -217,6 +217,42 @@ if($LASTEXITCODE){throw 'Book test failed'}
 ```
 
 Expect 27 passes. The tests dispatch requests through the router and use the service directly for creation. Exercise — Change the last digit of the ISBN-13 fixture, predict which check will fail and restore it after testing.
+
+## Phase 9 book photos
+
+Rebuild the app after changing docker/uploads.ini. A rebuild can sign you out. The PHP limit is 5 MiB per file and 30 MiB per request.
+
+```powershell
+$env:COMPOSE_ENV_FILES = Join-Path $HOME 'bookloop.env'
+docker compose up -d --build --no-deps app
+docker compose exec -T -u www-data app php database/photo-cleanup.php
+```
+
+The last command is a dry run. Check the database and volume match before using --apply. It considers only generated WebP names older than 24 hours with no matching image row. Soft-deleted copies keep their files. Back up database and uploads together.
+
+BookController passes PHP uploads to ImageService. It checks the upload source, size, MIME, dimensions and successful GD decoding. The cap is 16 million pixels and 16,000 pixels per side. Re-encoding on a fresh canvas strips metadata and limits the longest side to 2,000 pixels. Animated images and EXIF orientation are not preserved. Files stay in storage/uploads/books on the Docker volume. Only their random filenames enter MySQL.
+
+BookService locks the account and parent copy. BookImage checks the final gallery, scopes removals to that book and sets exactly one cover. Failed validation removes staged files. Detached files are removed after commit. An uncertain commit preserves files for reconciliation. Reselect uploads after validation errors.
+
+Run these PowerShell commands after the Phase 4 test setup. The HTTP suite uses a disposable container with a read-only source mount and temporary upload storage. It runs an internal PHP server and sends multipart requests. No development listings are created.
+
+```powershell
+$env:COMPOSE_ENV_FILES="$HOME/bookloop.env"
+function Invoke-AuthSql([string]$sql){$sql | docker compose exec -T db sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot'; if($LASTEXITCODE){throw 'Test account setup failed'}}
+$pw=[guid]::NewGuid().ToString('N')
+Invoke-AuthSql "CREATE USER 'bookloop_books_test'@'%' IDENTIFIED BY '$pw';"
+try {
+Invoke-AuthSql "GRANT SELECT, INSERT, UPDATE, DELETE ON bookloop_test.* TO 'bookloop_books_test'@'%';"
+docker compose exec -T -e DB_DATABASE=bookloop_test -e DB_USER=bookloop_books_test -e DB_PASSWORD=$pw app php tests/books.php
+if($LASTEXITCODE){throw 'Book test failed'}
+$image=docker compose images -q app | Select-Object -First 1
+$network=docker inspect -f '{{range $name, $net := .NetworkSettings.Networks}}{{$name}}{{end}}' (docker compose ps -q app)
+docker run --rm --user www-data --network $network -v "${PWD}:/var/www/html:ro" --tmpfs /var/www/html/storage/uploads:mode=1777 -e DB_HOST=db -e DB_DATABASE=bookloop_test -e DB_USER=bookloop_books_test -e DB_PASSWORD=$pw $image php tests/images.php
+if($LASTEXITCODE){throw 'Image test failed'}
+} finally {Invoke-AuthSql "DROP USER 'bookloop_books_test'@'%';"}
+```
+
+Expect 27 inventory and 21 image checks. Exercise — Select two photos, choose the second cover, then replace it in Edit. Check which photo appears on My Books and why the old ID no longer resolves.
 
 ## Proposed commands for later phases
 

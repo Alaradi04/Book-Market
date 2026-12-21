@@ -13,11 +13,18 @@
     h1 { font-size: clamp(2.2rem, 4vw, 3.5rem); }
     :focus-visible { outline: 3px solid #ad4c23; outline-offset: 4px; }
     button { cursor: pointer; }
-    input:not([type=hidden]) { @apply w-full rounded-lg border border-[#85988b] bg-white px-3 py-3 text-gray-900; }
+    input:not([type=hidden],[type=radio],[type=checkbox]) { @apply w-full rounded-lg border border-[#85988b] bg-white px-3 py-3 text-gray-900; }
     input[autocomplete$="password"] { padding-inline-end: 4.5rem; }
     input[aria-invalid] { @apply border-red-700; }
 }
 @layer components {
+    .photo { @apply rounded-xl border border-forest/20 p-2; }
+    .photo img { @apply mb-2 h-40 w-full rounded-lg bg-stone-100 object-contain; }
+    .photo label { @apply flex cursor-pointer items-center gap-2 py-2 text-sm; }
+    .photo input { @apply size-4 accent-forest; }
+    .photo:has(:checked[type=radio]) { @apply border-forest ring-1 ring-forest; }
+    .photo:has(:checked[type=checkbox]) img { @apply opacity-40; }
+    #photos::file-selector-button { @apply me-3 cursor-pointer rounded-lg bg-forest px-3 py-2 text-white; }
     .wrap { width: min(90%, 1160px); margin-inline: auto; }
     .brand { @apply inline-flex items-center gap-2 font-display text-3xl font-bold tracking-tight; }
     .btn { @apply inline-flex min-h-12 items-center justify-center gap-4 rounded-full bg-forest px-7 py-3 font-semibold text-white transition-colors hover:bg-[#153326] motion-reduce:transition-none; }

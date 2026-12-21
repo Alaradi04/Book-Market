@@ -17,7 +17,11 @@ Open the [homepage](http://localhost:8080/) for the new BookLoop layout. See the
 
 ## Phase 8 · Book management
 
-Sign in to [My books](http://localhost:8080/my-books) to preview the entry form. Creating a copy from the browser remains disabled until Phase 9 provides validated uploads. The [inventory guide](docs/development-guide.md#phase-8-book-management) covers isolated testing and validation rules.
+Sign in to [My books](http://localhost:8080/my-books) to manage inventory. The [inventory guide](docs/development-guide.md#phase-8-book-management) covers validation rules.
+
+## Phase 9 · Book photos
+
+[Publish a book](http://localhost:8080/my-books/create) with 1–5 JPEG, PNG or WebP photos. See the [photo guide](docs/development-guide.md#phase-9-book-photos) for setup, tests and recovery. Public browsing and detail pages are scheduled for Phase 10.
 
 ## Planned stack
 

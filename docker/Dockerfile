@@ -8,5 +8,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 COPY docker/apache.conf /etc/apache2/sites-available/000-default.conf
+COPY docker/uploads.ini /usr/local/etc/php/conf.d/bookloop-uploads.ini
 WORKDIR /var/www/html
 CMD ["sh", "-c", "mkdir -p storage/uploads/books storage/uploads/profiles && chown www-data:www-data storage/uploads/books storage/uploads/profiles && exec apache2-foreground"]

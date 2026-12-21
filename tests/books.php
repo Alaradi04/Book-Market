@@ -44,10 +44,10 @@ try {
         'condition' => 'used', 'price' => '1.125', 'language' => 'English', 'seller_id' => $other];
     checkBook($get('/my-books')->status === 303, 'guest redirect');
     $_SESSION['user_id'] = $owner;
-    checkBook(str_contains($get('/my-books/create')->body, 'disabled'), 'preview');
-    checkBook($post('/my-books', $form)->status === 405, 'public creation closed');
+    checkBook(str_contains($get('/my-books/create')->body, 'multipart/form-data'), 'upload form');
+    checkBook($post('/my-books', $form)->status === 422, 'photo required on POST');
     checkBook($service->change($owner, null, 'save', $form)['status'] === 422, 'photo required');
-    $create = fn($values) => $service->change($owner, null, 'save', $values, 'fixture.jpg');
+    $create = fn($values) => $service->change($owner, null, 'save', $values, ['fixture.jpg']);
     $id = $create($form)['id'];
     $book = $books->find($id);
     checkBook($book['seller_id'] === $owner && $book['isbn'] === '9780306406157' && $book['price'] === '1.125', 'owner, ISBN and BHD');

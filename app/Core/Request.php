@@ -11,6 +11,7 @@ final readonly class Request
         public string $path,
         public array $query = [],
         public array $form = [],
+        public array $files = [],
     ) {
     }
 
@@ -18,7 +19,7 @@ final readonly class Request
     {
         // Keep the raw path separate from the query, even for repeated leading slashes.
         $path = explode('?', $_SERVER['REQUEST_URI'], 2)[0];
-        return new self($_SERVER['REQUEST_METHOD'], $path, $_GET, $_POST);
+        return new self($_SERVER['REQUEST_METHOD'], $path, $_GET, $_POST, $_FILES);
     }
 
     public function effectiveMethod(): string
