@@ -19,6 +19,7 @@ services:
       timeout: 4s
       retries: 45
   tests:
+    image: bookloop-phpunit:local
     build:
       context: ..
       dockerfile: docker/Dockerfile

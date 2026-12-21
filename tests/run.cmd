@@ -1,6 +1,7 @@
 @echo off
 setlocal
-cd /d "%`dp0.."
+cd /d "%~dp0.." || exit /b 1
+set "BOOKLOOP_TEST_PASSWORD="
 for /f %%i in ('powershell.exe -NoProfile -Command "[guid]::NewGuid().ToString('N')"') do set "BOOKLOOP_TEST_PASSWORD=%%i"
 if not defined BOOKLOOP_TEST_PASSWORD exit /b 1
 set "project=bookloop-tests-%RANDOM%-%RANDOM%"
