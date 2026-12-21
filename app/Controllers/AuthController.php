@@ -60,9 +60,4 @@ final class AuthController
         return Response::redirect('/login');
     }
 
-    public function dashboard(Request $request, array $user): Response
-    {
-        $adminPage = $request->path === '/admin/dashboard';
-        return Response::view('auth/dashboard', compact('user', 'adminPage'));
-    }
 }

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use BookLoop\Controllers\HomeController;
+use BookLoop\Controllers\AdminController;
 use BookLoop\Core\Router;
 use BookLoop\Controllers\AuthController;
 use BookLoop\Controllers\BookController;
@@ -39,7 +40,6 @@ $router->add('GET', '/profile', Access::member($profile->show(...)));
 $router->add('GET', '/profile/avatar', Access::member($profile->avatar(...)));
 $router->add('PATCH', '/profile', Access::member($profile->update(...)));
 $router->add('PATCH', '/profile/password', Access::member($profile->update(...)));
-$router->add('GET', '/admin/dashboard', Access::member($auth->dashboard(...), admin: true));
 
 $books = new BookController();
 $router->add('GET', '/my-books', Access::member($books->inventory(...)));
@@ -50,5 +50,26 @@ $router->add('POST', '/my-books', Access::member($books->update(...)));
 $router->add('PATCH', '/my-books/{id}', Access::member($books->update(...)));
 $router->add('PATCH', '/my-books/{id}/status', Access::member($books->update(...)));
 $router->add('DELETE', '/my-books/{id}', Access::member($books->update(...)));
+
+$admin = new AdminController();
+$moderation = new BookController(admin: true);
+$adminRoute = static function (string $method, string $path, callable $handler) use ($router): void {
+    $router->add($method, '/admin' . $path, Access::member($handler, admin: true));
+};
+$adminRoute('GET', '/dashboard', $admin->dashboard(...));
+$adminRoute('GET', '/books', $admin->listing(...));
+$adminRoute('GET', '/books/create', $moderation->form(...));
+$adminRoute('GET', '/books/{id}/edit', $moderation->form(...));
+$adminRoute('POST', '/books', $moderation->update(...));
+$adminRoute('PATCH', '/books/{id}', $moderation->update(...));
+$adminRoute('PATCH', '/books/{id}/status', $moderation->update(...));
+$adminRoute('DELETE', '/books/{id}', $moderation->update(...));
+$adminRoute('GET', '/users', $admin->listing(...));
+$adminRoute('GET', '/users/{id}', $admin->account(...));
+$adminRoute('PATCH', '/users/{id}/status', $admin->status(...));
+$adminRoute('GET', '/categories', $admin->categories(...));
+$adminRoute('POST', '/categories', $admin->categories(...));
+$adminRoute('PATCH', '/categories/{id}', $admin->categories(...));
+$adminRoute('DELETE', '/categories/{id}', $admin->categories(...));
 
 return $router;

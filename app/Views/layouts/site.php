@@ -42,7 +42,11 @@
     <?php if ($feedback = \BookLoop\Core\Session::pull('favorite')): ?>
         <p role="status" class="mb-5 rounded-xl bg-[#e6ecdf] p-4"><?= $escape($feedback) ?></p>
     <?php endif ?>
-    <?= $content ?>
+    <?php if (isset($adminSection)): ?>
+        <?php require __DIR__ . '/admin.php'; ?>
+    <?php else: ?>
+        <?= $content ?>
+    <?php endif ?>
 </main>
 <footer class="border-t border-forest/15">
     <div class="wrap flex flex-wrap justify-between gap-2 py-6 text-sm text-muted">

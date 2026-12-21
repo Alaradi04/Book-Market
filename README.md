@@ -2,7 +2,7 @@
 
 A proposed marketplace for individual new and used books in Bahrain. Readers discover copies, save favorites and offer their own books. Sellers report availability. BookLoop handles neither money nor delivery.
 
-**Phase 6 · Authentication.** Follow the [Docker setup](docs/development-guide.md#phase-3-docker-environment), including Composer autoload generation, and the [database guide](docs/development-guide.md#phase-4-database). [Register](http://localhost:8080/register) or [sign in](http://localhost:8080/login). The member dashboard is live. The admin dashboard remains a placeholder until Phase 14. See [authentication checks and first administrator](docs/development-guide.md#phase-6-authentication) and [agent instructions](AGENTS.md).
+**Phase 6 · Authentication.** Follow the [Docker setup](docs/development-guide.md#phase-3-docker-environment), including Composer autoload generation, and the [database guide](docs/development-guide.md#phase-4-database). [Register](http://localhost:8080/register) or [sign in](http://localhost:8080/login). The member dashboard is live. Administrators also have a dedicated management area. See [authentication checks and first administrator](docs/development-guide.md#phase-6-authentication) and [agent instructions](AGENTS.md).
 
 1. [Requirements, risks and MVP acceptance](docs/requirements.md)
 2. [MVC architecture, workflows and proposed tree](docs/architecture.md)
@@ -38,6 +38,10 @@ Search by title, author or ISBN. Combine category, condition, language and inclu
 ## Phase 13 · Favorites
 
 Sign in, select a heart on [Browse books](http://localhost:8080/books), then open [Favorites](http://localhost:8080/favorites). Sold copies stay labeled and removable. Deleted copies and books from inactive sellers are hidden. See the [favorites exercise and tests](docs/development-guide.md#phase-13-favorites).
+
+## Phase 14 · Administration
+
+Open [Administration](http://localhost:8080/admin/dashboard) from an administrator’s member dashboard. Manage [books](http://localhost:8080/admin/books), [users](http://localhost:8080/admin/users) and [categories](http://localhost:8080/admin/categories). See [first administrator setup](docs/development-guide.md#first-administrator) and [administration checks](docs/development-guide.md#phase-14-administration).
 
 ## Planned stack
 

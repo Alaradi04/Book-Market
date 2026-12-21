@@ -12,6 +12,29 @@ final class Category
     {
     }
 
+    public function assignments(): array
+    {
+        return $this->db->query('SELECT c.*, COUNT(b.id) AS assigned FROM categories c
+            LEFT JOIN books b ON b.category_id=c.id GROUP BY c.id ORDER BY c.name')->fetchAll();
+    }
+
+    public function manage(?string $id, array $values, bool $delete): bool
+    {
+        if ($delete) {
+            // The FK protects retained and concurrently assigned copies as well.
+            $query = $this->db->prepare('DELETE FROM categories WHERE id=?');
+            $query->execute([$id]);
+            return $query->rowCount() === 1;
+        }
+        $params = [$values['name'], $values['slug'], $values['description'] === '' ? null : $values['description']];
+        if ($id === null) {
+            return $this->db->prepare('INSERT INTO categories(name,slug,description) VALUES (?,?,?)')->execute($params);
+        }
+        $query = $this->db->prepare('UPDATE categories SET name=?,slug=?,description=? WHERE id=?');
+        $query->execute([...$params, $id]);
+        return $query->rowCount() > 0 || isset($this->options()[$id]);
+    }
+
     public function options(): array
     {
         return $this->db->query('SELECT id, name FROM categories ORDER BY name')->fetchAll(PDO::FETCH_KEY_PAIR);

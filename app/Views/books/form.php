@@ -2,6 +2,10 @@
 use BookLoop\Core\Csrf;
 
 $id = $data['id'];
+$base = $data['admin'] ? '/admin/books' : '/my-books';
+if ($data['admin']) {
+    $adminSection = 'books';
+}
 $title = $id ? 'Edit book' : 'Add a book';
 $fields = [
     'title' => ['Title', 'text', 'maxlength="255" required'],
@@ -18,9 +22,9 @@ $fields = [
 $options = ['category_id' => $data['categories'], 'condition' => ['new' => 'New', 'used' => 'Used']];
 ?>
 <section class="mx-auto w-full max-w-3xl">
-    <a class="link" href="/my-books">← My books</a>
+    <a class="link" href="<?= $base ?>">← <?= $data['admin'] ? 'Manage books' : 'My books' ?></a>
     <h1 class="my-6"><?= $title ?></h1>
-    <form class="panel grid gap-5 sm:grid-cols-2" method="post" enctype="multipart/form-data" action="/my-books<?= $id ? '/' . $id : '' ?>">
+    <form class="panel grid gap-5 sm:grid-cols-2" method="post" enctype="multipart/form-data" action="<?= $base ?><?= $id ? '/' . $id : '' ?>">
         <input type="hidden" name="_token" value="<?= Csrf::token() ?>">
         <?php if ($id): ?><input type="hidden" name="_method" value="PATCH"><?php endif ?>
         <?php foreach ($fields as $key => [$label, $type, $attrs]):
@@ -71,7 +75,7 @@ $options = ['category_id' => $data['categories'], 'condition' => ['new' => 'New'
         </fieldset>
         <div class="flex items-center gap-6 sm:col-span-2">
             <button class="btn"><?= $id ? 'Save changes' : 'Publish book' ?></button>
-            <a class="link" href="/my-books">Cancel</a>
+            <a class="link" href="<?= $base ?>">Cancel</a>
         </div>
     </form>
 </section>

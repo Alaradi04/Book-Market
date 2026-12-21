@@ -18,6 +18,10 @@ use BookLoop\Services\BookService;
 
 final class BookController
 {
+    public function __construct(private bool $admin = false)
+    {
+    }
+
     public function inventory(Request $request, array $user): Response
     {
         $status = $request->query['status'] ?? 'all';
@@ -51,7 +55,8 @@ final class BookController
     {
         $categories = (new Category($db))->options();
         $photos = $id ? (new BookImage($db))->gallery($id) : [];
-        return Response::view('books/form', compact('id', 'values', 'categories', 'photos', 'errors'), $errors ? 422 : 200);
+        $admin = $this->admin;
+        return Response::view('books/form', compact('id', 'values', 'categories', 'photos', 'errors', 'admin'), $errors ? 422 : 200);
     }
 
     public function update(Request $request, array $user, ?string $id = null): Response
@@ -83,7 +88,7 @@ final class BookController
         if ($result['status'] !== 303) {
             return Response::error($result['status']);
         }
-        Session::flash('books', !$id ? 'Book published.' : ($action === 'delete' ? 'Book removed.' : 'Book updated.'));
-        return Response::redirect('/my-books');
+        Session::flash($this->admin ? 'admin' : 'books', !$id ? 'Book published.' : ($action === 'delete' ? 'Book removed.' : 'Book updated.'));
+        return Response::redirect($this->admin ? '/admin/books' : '/my-books');
     }
 }

@@ -168,7 +168,7 @@ function Invoke-AuthSql([string]$sql){$sql | docker compose exec -T db sh -c 'MY
 $pw=[guid]::NewGuid().ToString('N')
 Invoke-AuthSql "CREATE USER 'bookloop_auth_test'@'%' IDENTIFIED BY '$pw';"
 try {
-Invoke-AuthSql "GRANT SELECT, INSERT, UPDATE, DELETE ON bookloop_test.users TO 'bookloop_auth_test'@'%'; GRANT SELECT ON bookloop_test.books TO 'bookloop_auth_test'@'%'; GRANT SELECT ON bookloop_test.book_images TO 'bookloop_auth_test'@'%';"
+Invoke-AuthSql "GRANT SELECT, INSERT, UPDATE, DELETE ON bookloop_test.users TO 'bookloop_auth_test'@'%'; GRANT SELECT ON bookloop_test.categories TO 'bookloop_auth_test'@'%'; GRANT SELECT ON bookloop_test.books TO 'bookloop_auth_test'@'%'; GRANT SELECT ON bookloop_test.book_images TO 'bookloop_auth_test'@'%';"
 docker compose exec -T -e DB_DATABASE=bookloop_test -e DB_USER=bookloop_auth_test -e DB_PASSWORD=$pw app php tests/auth.php
 if($LASTEXITCODE){throw 'Authentication test failed'}
 } finally {Invoke-AuthSql "DROP USER 'bookloop_auth_test'@'%';"}
@@ -252,7 +252,7 @@ if($LASTEXITCODE){throw 'Image test failed'}
 } finally {Invoke-AuthSql "DROP USER 'bookloop_books_test'@'%';"}
 ```
 
-Expect 31 inventory and 26 image checks. Exercise — Select two photos, choose the second cover, then replace it in Edit. Check which photo appears on My Books and why the old ID no longer resolves.
+Expect 31 inventory and 27 image checks. Exercise — Select two photos, choose the second cover, then replace it in Edit. Check which photo appears on My Books and why the old ID no longer resolves.
 
 ## Phase 10 public marketplace
 
@@ -301,7 +301,7 @@ ProfileController accepts allowlisted fields. ProfileService locks the active ac
 
 Profile images use the same decoding and metadata removal as books with a 512-pixel long edge. Random WebP files live under storage/uploads/profiles. On replacement the previous file is removed after commit. The existing photo cleanup command covers books only.
 
-Run the Phase 7 build and the Phase 6, 9 and 10 test blocks. Expect 28 authentication, 12 core, 31 inventory, 26 image and 42 marketplace checks. The image tests use temporary storage. Exercise — Compare the Available count with My Books filtered to available copies. Trace the seller ID from Access through DashboardController to Book::totals.
+Run the Phase 7 build and the Phase 6, 9 and 10 test blocks. Expect 28 authentication, 12 core, 31 inventory, 27 image and 42 marketplace checks. The image tests use temporary storage. Exercise — Compare the Available count with My Books filtered to available copies. Trace the seller ID from Access through DashboardController to Book::totals.
 
 ## Phase 13 favorites
 
@@ -322,6 +322,30 @@ if($LASTEXITCODE){throw 'Favorites test failed'}
 ```
 
 Exercise — Save a copy, reload its detail page, then remove it from Favorites. Compare the two requests in the browser Network panel. Find the hidden _method field that signals removal.
+
+## Phase 14 administration
+
+Sign in as an administrator and open /admin/dashboard. The admin sidebar links to books, users and categories. The dashboard counts all registered accounts including admins. Inventory counts include inactive sellers and exclude soft deletions. Reported sales are unverified. Recent lists show up to five entries. User and book searches show 12 per page.
+
+The route helper wraps every admin handler with Access::member in admin mode. AdminController coordinates management queries in Admin and Category. BookController reuses BookService and the existing upload flow. Creating a book always assigns it to the signed-in account. Editing another seller’s book preserves ownership.
+
+Activation changes lock active administrator rows in ID order and recheck the caller before updating the target. Self-deactivation and loss of the final active admin are forbidden. No role change endpoint exists. Category slugs use lowercase ASCII letters, numbers and single hyphens. Assigned counts include retained copies. The foreign key blocks deletion even if an assignment arrives after the form loaded.
+
+Run the Phase 7 build and the following block after preparing bookloop_test. Run one test suite at a time because the temporary account names are reused. The two-process test checks competing administrator requests.
+
+```powershell
+$env:COMPOSE_ENV_FILES="$HOME/bookloop.env"
+function Invoke-AuthSql([string]$sql){$sql | docker compose exec -T db sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot'; if($LASTEXITCODE){throw 'Test account setup failed'}}
+$pw=[guid]::NewGuid().ToString('N')
+Invoke-AuthSql "CREATE USER 'bookloop_books_test'@'%' IDENTIFIED BY '$pw';"
+try {
+Invoke-AuthSql "GRANT SELECT, INSERT, UPDATE, DELETE ON bookloop_test.* TO 'bookloop_books_test'@'%';"
+docker compose exec -T -e DB_DATABASE=bookloop_test -e DB_USER=bookloop_books_test -e DB_PASSWORD=$pw app php tests/admin.php
+if($LASTEXITCODE){throw 'Admin test failed'}
+} finally {Invoke-AuthSql "DROP USER 'bookloop_books_test'@'%';"}
+```
+
+Expect 38 admin checks. The Phase 9 suite also verifies publishing as an admin. Exercise — Compare the category assignment count with the public available count for the same category. Identify how the two queries handle sold, hidden and deleted copies.
 
 ## Proposed commands for later phases
 

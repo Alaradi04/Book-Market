@@ -166,6 +166,11 @@ try {
     $db->prepare('UPDATE books SET deleted_at=NOW() WHERE id=?')->execute([$id]);
     expectPhoto(visit('/images/' . $rows[0]['id'])[0] === 404, 'deleted copy hidden');
     $db->prepare('UPDATE books SET deleted_at=NULL WHERE id=?')->execute([$id]);
+    $db->prepare("UPDATE users SET role='admin' WHERE id=?")->execute([$owner]);
+    [$status, , $headers] = visit('/admin/books', ['seller_id' => '0'] + $form, [$photos[0]]);
+    $query->execute([$owner]);
+    expectPhoto($status === 303 && in_array('Location: /admin/books', $headers)
+        && count($query->fetchAll()) === 2, 'admin publishes with own seller identity');
     $db->prepare('UPDATE users SET is_active=0 WHERE id=?')->execute([$owner]);
     expectPhoto(visit('/images/' . $rows[0]['id'])[0] === 404, 'inactive seller hidden');
 } finally {

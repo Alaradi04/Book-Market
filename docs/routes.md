@@ -1,5 +1,7 @@
 # HTTP contract
 
+Phase 14 implements all admin routes below. The shared admin registration helper requires an active administrator. Admin book queries accept q, category (numeric ID), seller (numeric ID), status (available or sold), condition and page. User search accepts q and page. Account status changes require is_active=0 or 1 and confirm=yes. Category forms accept name, slug and description. Deletion requires confirm=yes. All writes require CSRF tokens.
+
 Phase 13 adds GET /favorites with 12 visible copies per page. POST /favorites/{bookId} saves a copy and DELETE /favorites/{bookId} removes it. These routes require an active account. Both writes use CSRF protection and the session identity. Successful forms redirect to an allowed local marketplace URL or /favorites. Saving a missing or hidden copy returns 404.
 
 Phase 12 protects GET /dashboard, GET /profile, GET /profile/avatar, PATCH /profile and PATCH /profile/password with active-member middleware. The avatar route has no account ID and returns only the signed-in member’s image. Submit multipart profile updates with name, email, optional avatar[] and current for email changes. Password updates require current, password and confirmation. Both forms require a CSRF token.
@@ -12,7 +14,7 @@ Phase 8 adds GET /my-books, /my-books/create and /my-books/{id}/edit, PATCH /my-
 
 Phase 9 enables POST /my-books. Use multipart forms for creation and editing with photos[], optional remove[] image IDs and optional primary set to saved-ID or new-INDEX (zero based). GET /images/{id} serves the stored WebP through an ID lookup. Missing files for visible rows redirect to a placeholder. Deleted copies and unknown IDs return 404. Only administrators may view inactive inventory photos.
 
-Phase 6 implements GET / and /health, GET and POST /register and /login, POST /logout and the two dashboard GET routes. The admin dashboard still demonstrates access control. The health check skips session creation and returns plain text with 200 or 503. Other routes below are planned.
+Phase 6 implements GET / and /health, GET and POST /register and /login, POST /logout and the two dashboard GET routes. The admin dashboard requires an active administrator. The health check skips session creation and returns plain text with 200 or 503.
 
 Use a hidden _token field from Csrf::token() on POST forms. Set _method to uppercase PATCH or DELETE for updates or removal. Invalid overrides return 400. Raw PATCH and DELETE request bodies are not parsed yet.
 
