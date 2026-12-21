@@ -88,6 +88,46 @@ try {
     $next = $get($path, ['condition' => 'used', 'page' => '2']);
     verifyPage(substr_count($first->body, '<article') === 12 && str_contains($first->body, 'condition=used&amp;page=2')
         && substr_count($next->body, '<article') === 1 && str_contains($next->body, 'Related title'), 'stable paging');
+    $criteria = ['q' => '978-0 306-40615-7', 'category' => $slug, 'condition' => 'used',
+        'language' => 'English', 'min' => '1.25', 'max' => '1.250', 'sort' => 'price_desc'];
+    $results = $get('/books', $criteria);
+    verifyPage(substr_count($results->body, '<article') === 12, 'combined inclusive filters');
+    verifyPage(str_contains(html_entity_decode($results->body), http_build_query($criteria + ['page' => 2])),
+        'bookmark retains all criteria');
+    $second = $get('/books', $criteria + ['page' => '2']);
+    verifyPage(substr_count($second->body, '<article') === 1 && str_contains($second->body, 'Related title'),
+        'ISBN duplicates and stable price ties');
+
+    $a = $add('مكتبة 100%');
+    $b = $add('مكتبة 100%');
+    $update = $db->prepare("UPDATE books SET price=?, language='Arabic', author='Demo Writer' WHERE id=?");
+    $update->execute(['2.555', $a]);
+    $update->execute(['0', $b]);
+    $ids = function (array $params) use ($get, $slug): array {
+        $response = $get('/books', $params + ['category' => $slug]);
+        if ($response->status !== 200) {
+            throw new RuntimeException('Expected successful search');
+        }
+        preg_match_all('#href="/books/([0-9]+)"#', $response->body, $matches);
+        return $matches[1];
+    };
+    verifyPage($ids(['q' => 'مكتبة']) === [$b, $a], 'identical Arabic titles');
+    verifyPage($ids(['q' => 'writer']) === [$b, $a], 'partial author');
+    verifyPage($ids(['q' => '%']) === [$b, $a] && !$ids(['q' => '_']), 'literal wildcards');
+    verifyPage($ids(['language' => 'Arabic']) === [$b, $a], 'language');
+    verifyPage($ids(['max' => '0']) === [$b], 'zero price bound');
+    verifyPage($ids(['min' => '2.555']) === [$a] && !$ids(['min' => '2.556']), 'one fils boundary');
+    foreach (['newest' => [$b, $a], 'oldest' => [$a, $b], 'price_asc' => [$b, $a], 'price_desc' => [$a, $b]] as $sort => $expected) {
+        verifyPage($ids(['language' => 'Arabic', 'sort' => $sort]) === $expected, $sort);
+    }
+    verifyPage(!$ids(['q' => 'Sold copy']) && !$ids(['q' => 'Inactive copy']) && !$ids(['q' => 'Deleted copy']),
+        'search visibility');
+    verifyPage($get('/books', ['sort' => 'unknown'])->status === 400 && $get('/books', ['q' => []])->status === 400,
+        'unknown sort and malformed search');
+    verifyPage($get('/books', ['min' => '2', 'max' => '1.999'])->status === 422
+        && $get('/books', ['min' => '-1'])->status === 422
+        && $get('/books', ['max' => '1.0001'])->status === 422, 'invalid ranges');
+    verifyPage(str_contains($get('/books', ['q' => '<absent>'])->body, '&lt;absent&gt;'), 'escaped search');
 } finally {
     foreach ($users as $user) {
         $db->prepare('DELETE FROM book_images WHERE book_id IN (SELECT id FROM books WHERE seller_id=?)')->execute([$user]);

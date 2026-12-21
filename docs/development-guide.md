@@ -276,7 +276,22 @@ curl.exe -i http://localhost:8080/books
 curl.exe -i http://localhost:8080/categories/science
 ```
 
-Expect 25 marketplace checks. Exercise — Open a book in two tabs. Mark your own copy sold from My Books and refresh the public listing and direct detail URL. Compare the two queries in Book.php, then restore availability.
+The initial suite contained 25 marketplace checks. Exercise — Open a book in two tabs. Mark your own copy sold from My Books and refresh the public listing and direct detail URL. Compare the two queries in Book.php, then restore availability.
+
+## Phase 11 search and filters
+
+The homepage and browse page share components/search.php. The browse form submits every selection by GET to /books, resetting the page. MarketplaceController validates the query and compares BHD bounds in integer fils. Book::available binds the search text, category, condition, language and decimal prices. Only fixed ORDER BY clauses are allowed. The final ID tie-breaker stabilizes pages. Pagination carries the validated parameters forward.
+
+LOCATE matches literal title and author substrings under the database collation. It may scan many rows on large inventories. ISBN matching removes spaces and hyphens and compares the complete value. The language menu reflects available inventory. Prices include both endpoints.
+
+Rebuild Tailwind using the Phase 7 commands and rerun the Phase 10 test block. Expect 42 marketplace checks, including duplicate Arabic titles, normalized ISBNs, exact price boundaries and all four sort orders.
+
+```powershell
+curl.exe -i "http://localhost:8080/books?min=1&max=5&sort=price_asc"
+curl.exe -i "http://localhost:8080/books?min=5&max=1"
+```
+
+Exercise — Compare the 200 and 422 responses. Set both bounds equal to one listed price, then increase the minimum by one fils and clear the maximum. Observe which copies disappear.
 
 ## Proposed commands for later phases
 

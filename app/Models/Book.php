@@ -14,21 +14,48 @@ final class Book
         WHERE b.deleted_at IS NULL AND u.is_active = 1';
 
     public function available(?string $condition = null, ?int $category = null, ?int $exclude = null,
-        int $limit = 4, int $offset = 0): array
+        int $limit = 4, int $offset = 0, array $filters = []): array
     {
         $sql = 'SELECT b.id, b.title, b.author, b.price, b.`condition`, u.name AS seller, c.name AS category,
             (SELECT id FROM book_images WHERE book_id = b.id AND is_primary = 1) AS cover'
             . self::PUBLIC_FROM . ' AND b.is_sold = 0';
         $params = [];
-        foreach (['b.`condition` = ?' => $condition, 'b.category_id = ?' => $category, 'b.id <> ?' => $exclude] as $clause => $value) {
+        $criteria = [
+            'b.`condition` = ?' => $condition,
+            'b.category_id = ?' => $category,
+            'b.id <> ?' => $exclude,
+            'b.language = ?' => $filters['language'] ?? null,
+            'b.price >= CAST(? AS DECIMAL(10,3))' => $filters['min'] ?? null,
+            'b.price <= CAST(? AS DECIMAL(10,3))' => $filters['max'] ?? null,
+        ];
+        foreach ($criteria as $clause => $value) {
             if ($value !== null) {
                 $sql .= ' AND ' . $clause;
                 $params[] = $value;
             }
         }
-        $query = $this->db->prepare($sql . ' ORDER BY b.created_at DESC, b.id DESC LIMIT ? OFFSET ?');
+        if (isset($filters['q'])) {
+            // LOCATE treats percent signs and underscores as literal characters.
+            $term = $filters['q'];
+            $isbn = strtoupper(str_replace([' ', '-'], '', $term));
+            $sql .= ' AND (LOCATE(?, b.title) > 0 OR LOCATE(?, b.author) > 0 OR b.isbn = ?)';
+            array_push($params, $term, $term, $isbn);
+        }
+        $order = match ($filters['sort'] ?? 'newest') {
+            'newest' => 'b.created_at DESC, b.id DESC',
+            'oldest' => 'b.created_at ASC, b.id ASC',
+            'price_asc' => 'b.price ASC, b.id ASC',
+            'price_desc' => 'b.price DESC, b.id DESC',
+        };
+        $query = $this->db->prepare($sql . " ORDER BY $order LIMIT ? OFFSET ?");
         $query->execute([...$params, $limit, $offset]);
         return $query->fetchAll();
+    }
+
+    public function languages(): array
+    {
+        return $this->db->query('SELECT DISTINCT b.language' . self::PUBLIC_FROM .
+            ' AND b.is_sold = 0 ORDER BY b.language')->fetchAll(PDO::FETCH_COLUMN);
     }
 
     public function detail(string $id): ?array

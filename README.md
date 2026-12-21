@@ -25,7 +25,11 @@ Sign in to [My books](http://localhost:8080/my-books) to manage inventory. The [
 
 ## Phase 10 · Public marketplace
 
-[Browse books](http://localhost:8080/books) or [explore categories](http://localhost:8080/categories). Open a copy for photos, condition, price, seller display name and related books. [Marketplace checks](docs/development-guide.md#phase-10-public-marketplace) cover availability, privacy and paging. Search and advanced filters are planned for Phase 11. Contact Seller remains unavailable.
+[Browse books](http://localhost:8080/books) or [explore categories](http://localhost:8080/categories). Open a copy for photos, condition, price, seller display name and related books. [Marketplace checks](docs/development-guide.md#phase-10-public-marketplace) cover availability, privacy and paging. Contact Seller remains unavailable.
+
+## Phase 11 · Search and filters
+
+Search by title, author or ISBN. Combine category, condition, language and inclusive BHD price bounds with date or price sorting. Try [books up to BHD 5, lowest price first](http://localhost:8080/books?max=5&sort=price_asc). Copy the URL to share the search. See the [search guide](docs/development-guide.md#phase-11-search-and-filters).
 
 ## Planned stack
 

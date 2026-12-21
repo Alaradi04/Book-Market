@@ -1,6 +1,8 @@
 # HTTP contract
 
-Phase 10 implements GET /books, /books/{id}, /categories and /categories/{slug}. Browse and category pages accept condition=new or condition=used and positive page numbers. Each page shows up to 12 copies. Omit condition to see both. Unknown categories and hidden copies return 404. Direct links to sold copies remain available with sold status. The query options listed below beyond condition and page are planned for Phase 11.
+Phase 10 implements GET /books, /books/{id}, /categories and /categories/{slug}. Each page shows up to 12 copies. Unknown categories and hidden copies return 404. Direct links to sold copies remain available with sold status.
+
+Phase 11 supports the same search parameters on /books and /categories/{slug}. Example GET /books?q=history&category=academic-textbooks&condition=used&language=English&min=0&max=5.500&sort=price_asc&page=1. The category value is a slug. A category conflicting with the path returns 400. Omit blank filters. Invalid price ranges return 422 with field errors. Invalid sort, condition, page or array input returns 400.
 
 Phase 8 adds GET /my-books, /my-books/create and /my-books/{id}/edit, PATCH /my-books/{id} and /my-books/{id}/status and DELETE /my-books/{id}. Inventory accepts status=all, available or sold and a positive page. Send is_sold=1 or 0 for availability and confirm=yes for deletion. Owner and admin writes recheck the current role and active account inside a transaction.
 

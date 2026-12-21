@@ -4,8 +4,11 @@
         <p class="eyebrow mb-6">Bahrain’s book marketplace</p>
         <h1 class="hero">Good books<br>deserve <em class="text-rust">another</em><br>chapter.</h1>
         <p class="mt-6 max-w-md text-lg leading-relaxed text-muted">A place to find new and used books and pass your favourites on to readers across Bahrain.</p>
-        <div class="mt-8 flex flex-wrap items-center gap-6">
-            <a class="btn" href="/books">Browse books <span aria-hidden="true">→</span></a>
+        <form action="/books" method="get" role="search" class="mt-7">
+            <?php require __DIR__ . '/../components/search.php'; ?>
+        </form>
+        <div class="mt-5 flex flex-wrap items-center gap-6">
+            <a class="link" href="/books">Browse books <span aria-hidden="true">→</span></a>
             <a class="link" href="/my-books/create">Sell a book</a>
         </div>
     </div>
