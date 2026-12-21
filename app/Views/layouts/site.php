@@ -11,13 +11,18 @@
 <body class="flex min-h-screen flex-col">
 <a class="sr-only focus:not-sr-only" href="#main">Skip to content</a>
 <header class="border-b border-forest/15">
-    <div class="wrap flex items-center justify-between gap-2 py-5">
+    <div class="wrap flex flex-wrap items-center justify-between gap-2 py-5">
         <a class="brand" href="/" aria-label="BookLoop home">
             <svg width="38" height="34" viewBox="0 0 40 34" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" aria-hidden="true">
                 <path d="M20 29Q14 23 2 24V5Q14 4 20 11Q26 4 38 5V24Q26 23 20 29ZM20 11V29"/>
                 <path stroke="#b55b37" d="M8 10Q14 11 16 14M8 16Q14 17 16 20M32 10Q26 11 24 14M32 16Q26 17 24 20"/>
             </svg>BookLoop
         </a>
+        <nav aria-label="Marketplace" class="order-last mt-3 flex w-full justify-between gap-3 border-t border-forest/10 pt-3 text-sm lg:order-none lg:mt-0 lg:w-auto lg:gap-8 lg:border-0 lg:pt-0">
+            <a class="link" href="/books">Browse books</a>
+            <a class="link" href="/categories">Categories</a>
+            <a class="link text-rust" href="/my-books/create">Sell a book</a>
+        </nav>
         <nav aria-label="Account" class="flex items-center gap-3 sm:gap-7">
         <?php if ($signedIn): ?>
             <a class="link" href="/dashboard">Dashboard</a>

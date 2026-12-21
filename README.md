@@ -21,7 +21,11 @@ Sign in to [My books](http://localhost:8080/my-books) to manage inventory. The [
 
 ## Phase 9 · Book photos
 
-[Publish a book](http://localhost:8080/my-books/create) with 1–5 JPEG, PNG or WebP photos. See the [photo guide](docs/development-guide.md#phase-9-book-photos) for setup, tests and recovery. Public browsing and detail pages are scheduled for Phase 10.
+[Publish a book](http://localhost:8080/my-books/create) with 1–5 JPEG, PNG or WebP photos. See the [photo guide](docs/development-guide.md#phase-9-book-photos) for setup, tests and recovery.
+
+## Phase 10 · Public marketplace
+
+[Browse books](http://localhost:8080/books) or [explore categories](http://localhost:8080/categories). Open a copy for photos, condition, price, seller display name and related books. [Marketplace checks](docs/development-guide.md#phase-10-public-marketplace) cover availability, privacy and paging. Search and advanced filters are planned for Phase 11. Contact Seller remains unavailable.
 
 ## Planned stack
 

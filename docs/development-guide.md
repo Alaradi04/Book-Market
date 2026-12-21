@@ -254,6 +254,30 @@ if($LASTEXITCODE){throw 'Image test failed'}
 
 Expect 27 inventory and 21 image checks. Exercise — Select two photos, choose the second cover, then replace it in Edit. Check which photo appears on My Books and why the old ID no longer resolves.
 
+## Phase 10 public marketplace
+
+HomeController requests up to four recent, new and used copies each. The six featured categories are ranked by available inventory with alphabetical ties. Empty condition sections are hidden. MarketplaceController serves the directory, category pages, browse grid and details. Book::available filters inactive sellers, soft deletions and sold copies. Book::detail shares the visibility rules but allows sold copies via direct link. Related items exclude the current copy and use the same category.
+
+The shared card grid renders the primary image only. Detail loads every photo with the cover first. Thumbnail links work without JavaScript and site.js updates the main image in place when enabled. Only the seller display name is shown. Messaging and favorites remain scheduled separately.
+
+Run after the test setup in Phase 4. The script removes its generated fixtures.
+
+```powershell
+$env:COMPOSE_ENV_FILES="$HOME/bookloop.env"
+function Invoke-AuthSql([string]$sql){$sql | docker compose exec -T db sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot'; if($LASTEXITCODE){throw 'Test account setup failed'}}
+$pw=[guid]::NewGuid().ToString('N')
+Invoke-AuthSql "CREATE USER 'bookloop_books_test'@'%' IDENTIFIED BY '$pw';"
+try {
+Invoke-AuthSql "GRANT SELECT, INSERT, UPDATE, DELETE ON bookloop_test.* TO 'bookloop_books_test'@'%';"
+docker compose exec -T -e DB_DATABASE=bookloop_test -e DB_USER=bookloop_books_test -e DB_PASSWORD=$pw app php tests/marketplace.php
+if($LASTEXITCODE){throw 'Book test failed'}
+} finally {Invoke-AuthSql "DROP USER 'bookloop_books_test'@'%';"}
+curl.exe -i http://localhost:8080/books
+curl.exe -i http://localhost:8080/categories/science
+```
+
+Expect 25 marketplace checks. Exercise — Open a book in two tabs. Mark your own copy sold from My Books and refresh the public listing and direct detail URL. Compare the two queries in Book.php, then restore availability.
+
 ## Proposed commands for later phases
 
 The PHPUnit suite is still pending.

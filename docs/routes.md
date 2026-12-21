@@ -1,5 +1,7 @@
 # HTTP contract
 
+Phase 10 implements GET /books, /books/{id}, /categories and /categories/{slug}. Browse and category pages accept condition=new or condition=used and positive page numbers. Each page shows up to 12 copies. Omit condition to see both. Unknown categories and hidden copies return 404. Direct links to sold copies remain available with sold status. The query options listed below beyond condition and page are planned for Phase 11.
+
 Phase 8 adds GET /my-books, /my-books/create and /my-books/{id}/edit, PATCH /my-books/{id} and /my-books/{id}/status and DELETE /my-books/{id}. Inventory accepts status=all, available or sold and a positive page. Send is_sold=1 or 0 for availability and confirm=yes for deletion. Owner and admin writes recheck the current role and active account inside a transaction.
 
 Phase 9 enables POST /my-books. Use multipart forms for creation and editing with photos[], optional remove[] image IDs and optional primary set to saved-ID or new-INDEX (zero based). GET /images/{id} serves the stored WebP through an ID lookup. Missing files for visible rows redirect to a placeholder. Deleted copies and unknown IDs return 404. Only administrators may view inactive inventory photos.

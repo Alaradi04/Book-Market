@@ -10,6 +10,18 @@ for (const button of document.querySelectorAll('.toggle')) {
     });
 }
 
+const mainPhoto = document.getElementById('book-photo');
+const thumbnails = document.querySelectorAll('[data-thumbnail]');
+for (const link of thumbnails) {
+    link.addEventListener('click', event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        mainPhoto.src = link.href;
+        mainPhoto.alt = link.querySelector('img').alt;
+        for (const item of thumbnails) item.setAttribute('aria-current', String(item === link));
+    });
+}
+
 const photos = document.getElementById('photos');
 if (photos) {
     const gallery = document.getElementById('gallery');

@@ -8,6 +8,38 @@ use PDO;
 
 final class Book
 {
+    private const PUBLIC_FROM = ' FROM books b
+        JOIN users u ON u.id = b.seller_id
+        JOIN categories c ON c.id = b.category_id
+        WHERE b.deleted_at IS NULL AND u.is_active = 1';
+
+    public function available(?string $condition = null, ?int $category = null, ?int $exclude = null,
+        int $limit = 4, int $offset = 0): array
+    {
+        $sql = 'SELECT b.id, b.title, b.author, b.price, b.`condition`, u.name AS seller, c.name AS category,
+            (SELECT id FROM book_images WHERE book_id = b.id AND is_primary = 1) AS cover'
+            . self::PUBLIC_FROM . ' AND b.is_sold = 0';
+        $params = [];
+        foreach (['b.`condition` = ?' => $condition, 'b.category_id = ?' => $category, 'b.id <> ?' => $exclude] as $clause => $value) {
+            if ($value !== null) {
+                $sql .= ' AND ' . $clause;
+                $params[] = $value;
+            }
+        }
+        $query = $this->db->prepare($sql . ' ORDER BY b.created_at DESC, b.id DESC LIMIT ? OFFSET ?');
+        $query->execute([...$params, $limit, $offset]);
+        return $query->fetchAll();
+    }
+
+    public function detail(string $id): ?array
+    {
+        // Direct links remain useful after the seller marks a copy sold.
+        $query = $this->db->prepare('SELECT b.*, u.name AS seller, c.name AS category, c.slug'
+            . self::PUBLIC_FROM . ' AND b.id = ?');
+        $query->execute([$id]);
+        return $query->fetch() ?: null;
+    }
+
     public const FIELDS = ['title', 'author', 'category_id', 'isbn', 'description', 'price',
         'condition', 'language', 'publisher', 'publication_year'];
 

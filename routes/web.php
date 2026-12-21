@@ -7,12 +7,18 @@ use BookLoop\Core\Router;
 use BookLoop\Controllers\AuthController;
 use BookLoop\Controllers\BookController;
 use BookLoop\Controllers\ImageController;
+use BookLoop\Controllers\MarketplaceController;
 use BookLoop\Middleware\Access;
 
 $router = new Router();
 $home = new HomeController();
 $router->add('GET', '/', $home->index(...));
 $router->add('GET', '/health', $home->health(...));
+$market = new MarketplaceController();
+$router->add('GET', '/books', $market->browse(...));
+$router->add('GET', '/books/{id}', $market->detail(...));
+$router->add('GET', '/categories', $market->categories(...));
+$router->add('GET', '/categories/{slug}', $market->browse(...));
 
 $auth = new AuthController();
 foreach (['/register', '/login'] as $path) {
