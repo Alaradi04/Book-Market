@@ -39,6 +39,7 @@ $profile = new ProfileController();
 $router->add('GET', '/profile', Access::member($profile->show(...)));
 $router->add('GET', '/profile/avatar', Access::member($profile->avatar(...)));
 $router->add('PATCH', '/profile', Access::member($profile->update(...)));
+$router->add('PATCH', '/profile/whatsapp', Access::member($profile->whatsapp(...)));
 $router->add('PATCH', '/profile/password', Access::member($profile->update(...)));
 
 $books = new BookController();

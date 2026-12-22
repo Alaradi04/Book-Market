@@ -8,6 +8,7 @@ use BookLoop\Core\Database;
 use BookLoop\Core\Request;
 use BookLoop\Core\Response;
 use BookLoop\Core\Session;
+use BookLoop\Models\User;
 use BookLoop\Services\ImageService;
 use BookLoop\Services\LoginLimit;
 use BookLoop\Services\ProfileService;
@@ -20,10 +21,25 @@ final class ProfileController
     }
 
     private function form(array $user, string $name, string $email, array $errors = [],
-        bool $passwordOnly = false, int $status = 200): Response
+        bool $passwordOnly = false, int $status = 200, ?array $contact = null): Response
     {
         $notice = Session::pull('profile');
-        return Response::view('profile/index', compact('user', 'name', 'email', 'errors', 'passwordOnly', 'notice'), $status);
+        $contact ??= (new User(Database::connect()))->whatsapp($user['id']);
+        return Response::view('profile/index', compact('user', 'name', 'email', 'errors', 'passwordOnly', 'notice', 'contact'), $status);
+    }
+
+    public function whatsapp(Request $request, array $user): Response
+    {
+        $errors = (new ProfileService(Database::connect()))->updateWhatsapp($user['id'], $request->form);
+        if ($errors) {
+            $number = $request->form['whatsapp_number'] ?? '';
+            return $this->form($user, $user['name'], $user['email'], $errors, status: 422, contact: [
+                'whatsapp_number' => is_string($number) ? $number : '',
+                'whatsapp_enabled' => ($request->form['whatsapp_enabled'] ?? '') === '1',
+            ]);
+        }
+        Session::flash('profile', 'WhatsApp settings saved.');
+        return Response::redirect('/profile');
     }
 
     public function update(Request $request, array $user): Response

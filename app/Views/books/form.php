@@ -73,6 +73,34 @@ $options = ['category_id' => $data['categories'], 'condition' => ['new' => 'New'
                 <div class="photo"><img alt=""><label><input type="radio" name="primary"> Cover</label></div>
             </template>
         </fieldset>
+        <?php if ($contact = $data['contact'] ?? null): ?>
+            <fieldset class="min-w-0 space-y-3 sm:col-span-2" aria-describedby="contact-help">
+                <legend class="font-display text-2xl">WhatsApp contact</legend>
+                <p id="contact-help" class="text-sm text-muted">
+                    Only signed-in members will see the selected number while this book is available.
+                    <?php if (empty($contact['whatsapp_enabled'])): ?>
+                        Sharing is off in <a class="link underline" href="/profile#whatsapp" target="_blank" rel="noopener">My profile (new tab)</a>.
+                        Saved choices stay paused until you enable it.
+                    <?php endif ?>
+                </p>
+                <?php foreach (['off' => 'Off for this book', 'profile' => 'Use my profile number', 'custom' => 'Use a different number for this book'] as $mode => $label): ?>
+                    <label class="flex items-center gap-3 py-2 text-sm font-semibold">
+                        <input type="radio" class="size-4 shrink-0 accent-forest" name="whatsapp_mode" value="<?= $mode ?>"
+                            <?= $contact['mode'] === $mode ? 'checked' : '' ?>>
+                        <?= $label ?>
+                    </label>
+                <?php endforeach ?>
+                <div id="book-contact-number">
+                    <label for="whatsapp-number" class="mb-2 block text-sm font-semibold">Number for this book only</label>
+                    <input id="whatsapp-number" name="whatsapp_number" type="tel" dir="ltr" autocomplete="off"
+                           maxlength="32" value="<?= $escape($contact['custom']) ?>" aria-describedby="number-help">
+                    <p id="number-help" class="mt-1 text-sm text-muted">Enter 8 digits for Bahrain (+973) or include + and the country code.</p>
+                </div>
+                <?php if (isset($data['errors']['whatsapp'])): ?>
+                    <p class="error" role="alert"><?= $escape($data['errors']['whatsapp']) ?></p>
+                <?php endif ?>
+            </fieldset>
+        <?php endif ?>
         <div class="flex items-center gap-6 sm:col-span-2">
             <button class="btn"><?= $id ? 'Save changes' : 'Publish book' ?></button>
             <a class="link" href="<?= $base ?>">Cancel</a>

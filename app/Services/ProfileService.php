@@ -15,6 +15,37 @@ final class ProfileService
     {
     }
 
+    public function updateWhatsapp(int $id, array $form): array
+    {
+        $raw = $form['whatsapp_number'] ?? null;
+        $enabled = $form['whatsapp_enabled'] ?? '0';
+        if (!is_string($raw) || strlen($raw) > 32 || !in_array($enabled, ['0', '1'], true)) {
+            return ['whatsapp' => 'Check your WhatsApp settings and try again.'];
+        }
+        $number = self::whatsappNumber($raw);
+        if ($number === null && trim($raw, ' ') !== '') {
+            return ['whatsapp' => 'Enter 8 Bahrain digits or a number starting with + and 7 to 15 digits.'];
+        }
+        (new User($this->db))->updateWhatsapp($id, $number, $number !== null && $enabled === '1');
+        return [];
+    }
+
+    public static function whatsappNumber(mixed $raw): ?string
+    {
+        if (!is_string($raw) || strlen($raw) > 32) {
+            return null;
+        }
+        $number = str_replace([' ', '-'], '', $raw);
+        if (preg_match('/^[0-9]{8}$/D', $number)) {
+            $number = '+973' . $number;
+        }
+        if (!preg_match('/^[+][1-9][0-9]{6,14}$/D', $number)
+            || (str_starts_with($number, '+973') && strlen($number) !== 12)) {
+            return null;
+        }
+        return $number;
+    }
+
     public function update(array $user, array $values, array $files, bool $passwordOnly): array
     {
         $sensitive = $passwordOnly || $values['email'] !== $user['email'];

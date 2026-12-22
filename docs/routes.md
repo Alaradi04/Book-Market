@@ -1,5 +1,7 @@
 # HTTP contract
 
+Registration accepts an optional `whatsapp_number`. AuthService uses the same number validation as My profile. User stores the normalized number with the new account and leaves sharing disabled. Omit the field or leave it blank to store NULL.
+
 Phase 14 implements all admin routes below. The shared admin registration helper requires an active administrator. Admin book queries accept q, category (numeric ID), seller (numeric ID), status (available or sold), condition and page. User search accepts q and page. Account status changes require is_active=0 or 1 and confirm=yes. Category forms accept name, slug and description. Deletion requires confirm=yes. All writes require CSRF tokens.
 
 Phase 13 adds GET /favorites with 12 visible copies per page. POST /favorites/{bookId} saves a copy and DELETE /favorites/{bookId} removes it. These routes require an active account. Both writes use CSRF protection and the session identity. Successful forms redirect to an allowed local marketplace URL or /favorites. Saving a missing or hidden copy returns 404.
@@ -26,7 +28,7 @@ Paths grouped in a row share the same access rule. Braces identify route paramet
 | Guest | GET, POST | /register, /login |
 | Active member | POST | /logout |
 | Active member | GET | /dashboard, /favorites, /profile |
-| Active member | PATCH | /profile, /profile/password |
+| Active member | PATCH | /profile, /profile/password, /profile/whatsapp |
 | Active member | POST, DELETE | /favorites/{bookId} |
 | Active member | GET | /my-books, /my-books/create, /my-books/{id}/edit |
 | Active member | POST | /my-books |

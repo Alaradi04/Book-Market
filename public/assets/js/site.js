@@ -50,6 +50,21 @@ for (const button of document.querySelectorAll('.toggle')) {
     });
 }
 
+const bookContact = document.querySelector('#book-contact-number');
+if (bookContact) {
+    const number = bookContact.querySelector('input');
+    const options = number.form.elements.whatsapp_mode;
+    function updateBookContact() {
+        const custom = options.value === 'custom';
+        bookContact.hidden = !custom;
+        number.disabled = !custom;
+        number.required = custom;
+    }
+    for (const option of options) option.addEventListener('change', updateBookContact);
+    window.addEventListener('pageshow', updateBookContact);
+    updateBookContact();
+}
+
 const mainPhoto = document.getElementById('book-photo');
 const thumbnails = document.querySelectorAll('[data-thumbnail]');
 for (const link of thumbnails) {

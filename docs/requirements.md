@@ -25,6 +25,12 @@ Each physical copy belongs to one seller and category. Duplicate titles, authors
 | Login throttling | Decide shared counter storage and expiry before phase 6. Session counters alone are insufficient. No extra table assumed. |
 | Unspecified validation limits | Agree on password, year and decoded image limits before implementing those forms. |
 
+## WhatsApp contact extension
+
+Guests can browse books, prices and seller display names. Keep phone numbers and WhatsApp URLs out of guest responses. Only signed-in active members may access contact for an available listing from an active seller who has opted in on both profile and listing. Sold and deleted listings cannot offer contact. A listing-specific number takes precedence over the profile number. Without either number, omit the action.
+
+Profile and listing controls are available. Only owners can change contact preferences. Admin moderation preserves them. Buyer contact and internal messaging remain deferred.
+
 ## MVP acceptance checks
 
 Use two members, an admin, an inactive seller and multiple pages of copies.

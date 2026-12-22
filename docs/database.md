@@ -2,6 +2,34 @@
 
 MySQL 8.4, InnoDB, utf8mb4. IDs and matching foreign keys are unsigned BIGINT. Diagram types abbreviate lengths and enum definitions. See the [initial migration](../database/migrations/001_marketplace.sql) for exact types and [seed data](../database/seeders/001_categories.sql) for initial categories.
 
+## WhatsApp contact storage
+
+Run `.\database\run.cmd migrate` from PowerShell after backing up the database. The runner applies [002_whatsapp.sql](../database/migrations/002_whatsapp.sql) after the initial schema. Each table receives both columns in one ALTER. Repeating the migration skips completed pairs and preserves saved settings. Run `.\tests\run.cmd` for isolated verification.
+
+Both numbers start as NULL. Store a plus sign and 2–15 digits with a nonzero first digit. This format check cannot confirm ownership or WhatsApp registration. Both flags default to false. The user flag controls sharing across all books. A listing must also opt in. A NULL listing number falls back to the profile number when both flags are on. Keep public queries independent of these fields. See the [contact rules](requirements.md#whatsapp-contact-extension).
+
+## WhatsApp profile settings
+
+The profile form submits PATCH /profile/whatsapp with a CSRF token. ProfileController uses the active member ID. ProfileService removes spaces and hyphens, prefixes eight local digits with +973 and accepts international input with a plus sign and 7–15 digits. Bahrain numbers require eight digits after +973. User updates only the two contact columns. A blank field removes the number and disables sharing. The profile reads the saved settings separately from the general user lookup.
+
+Run `.\tests\run.cmd` to check redirects, CSRF, validation, consent and removal in isolation. This step does not verify number ownership or WhatsApp registration.
+
+**Exercise** On a test account, save +1 202-555-0123 with sharing off. Reload My profile and compare the saved format. Clear the field, save and confirm the checkbox is off.
+
+## Book contact choices
+
+BookController loads controls for the seller only. BookService checks ownership and profile consent in the same transaction as the book and photo updates. The server uses ProfileService::whatsappNumber for both forms. The JavaScript hides the extra number field unless Custom is selected.
+
+| Form choice | books.whatsapp_enabled | books.whatsapp_number |
+| --- | --- | --- |
+| Off (default) | 0 | NULL |
+| Profile | 1 | NULL, follows the profile |
+| Custom | 1 | Normalized number |
+
+Turning profile sharing off pauses both enabled modes. Sellers can keep an existing choice or turn it off while paused. Changing to another enabled mode requires profile sharing. Edits without a mode preserve the existing choice. Run `.\tests\run.cmd` to check these transitions and administrator isolation.
+
+**Exercise** In a test account, switch from Custom to Profile and reopen the form. Confirm the custom number has cleared. Then pause profile sharing and check the message on Edit book.
+
 ```mermaid
 erDiagram
  users ||--o{ books : sells
@@ -16,6 +44,8 @@ erDiagram
   varchar password_hash
   enum role
   varchar profile_image
+  varchar whatsapp_number
+  boolean whatsapp_enabled
   boolean is_active
   datetime created_at
   datetime updated_at
@@ -41,6 +71,8 @@ erDiagram
   varchar language
   varchar publisher
   smallint publication_year
+  varchar whatsapp_number
+  boolean whatsapp_enabled
   boolean is_sold
   datetime sold_at
   datetime created_at

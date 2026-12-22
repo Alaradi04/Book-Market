@@ -10,6 +10,7 @@ use BookLoop\Core\Response;
 use BookLoop\Core\Session;
 use BookLoop\Models\Book;
 use BookLoop\Models\BookImage;
+use BookLoop\Models\User;
 use BookLoop\Services\ImageService;
 use InvalidArgumentException;
 use PDO;
@@ -48,15 +49,25 @@ final class BookController
                 return Response::error(403);
             }
         }
-        return $this->renderForm($db, $id, $values);
+        return $this->renderForm($db, $user['id'], $id, $values);
     }
 
-    private function renderForm(PDO $db, ?string $id, array $values, array $errors = []): Response
+    private function renderForm(PDO $db, int $actor, ?string $id, array $values, array $errors = []): Response
     {
         $categories = (new Category($db))->options();
         $photos = $id ? (new BookImage($db))->gallery($id) : [];
         $admin = $this->admin;
-        return Response::view('books/form', compact('id', 'values', 'categories', 'photos', 'errors', 'admin'), $errors ? 422 : 200);
+        $stored = $errors && $id ? (new Book($db))->find($id) : $values;
+        $contact = null;
+        if (!$id || ($stored['seller_id'] ?? null) === $actor) {
+            $contact = (new User($db))->whatsapp($actor);
+            $savedMode = empty($stored['whatsapp_enabled']) || !$id ? 'off' : ($stored['whatsapp_number'] ? 'custom' : 'profile');
+            $mode = $values['whatsapp_mode'] ?? $savedMode;
+            $contact['mode'] = in_array($mode, ['off', 'profile', 'custom'], true) ? $mode : 'off';
+            $number = $values['whatsapp_number'] ?? '';
+            $contact['custom'] = is_string($number) && $mode === 'custom' ? $number : '';
+        }
+        return Response::view('books/form', compact('id', 'values', 'categories', 'photos', 'errors', 'admin', 'contact'), $errors ? 422 : 200);
     }
 
     public function update(Request $request, array $user, ?string $id = null): Response
@@ -78,12 +89,12 @@ final class BookController
             try {
                 $photos = ImageService::prepare($request->files['photos']);
             } catch (InvalidArgumentException $error) {
-                return $this->renderForm($db, $id, $request->form, ['photo' => $error->getMessage()]);
+                return $this->renderForm($db, $user['id'], $id, $request->form, ['photo' => $error->getMessage()]);
             }
         }
         $result = (new BookService($db))->change($user['id'], $id, $action, $request->form, $photos);
         if ($result['status'] === 422) {
-            return $this->renderForm($db, $id, $request->form, $result['errors']);
+            return $this->renderForm($db, $user['id'], $id, $request->form, $result['errors']);
         }
         if ($result['status'] !== 303) {
             return Response::error($result['status']);

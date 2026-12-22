@@ -37,15 +37,20 @@ final class AuthService
         return $errors;
     }
 
-    public function register(string $name, string $email, string $password, string $confirmation): array
+    public function register(string $name, string $email, string $password, string $confirmation,
+        mixed $whatsapp = ''): array
     {
         $errors = self::profileErrors($name, $email) + self::passwordErrors($password, $confirmation);
+        $number = ProfileService::whatsappNumber($whatsapp);
+        if ($number === null && (!is_string($whatsapp) || trim($whatsapp, ' ') !== '')) {
+            $errors['whatsapp_number'] = 'Enter 8 Bahrain digits, include + and your country code, or leave this blank.';
+        }
         if ($errors) {
             return $errors;
         }
 
         try {
-            $this->users->create($name, $email, password_hash($password, PASSWORD_DEFAULT));
+            $this->users->create($name, $email, password_hash($password, PASSWORD_DEFAULT), $number);
         } catch (PDOException $error) {
             if (($error->errorInfo[1] ?? null) === 1062) {
                 return ['email' => 'This email is already registered.'];

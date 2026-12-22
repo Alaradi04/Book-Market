@@ -55,10 +55,34 @@ try {
     $id = $create($form)['id'];
     $book = $books->find($id);
     checkBook($book['seller_id'] === $owner && $book['isbn'] === '9780306406157' && $book['price'] === '1.125', 'owner, ISBN and BHD');
-    checkBook($create($form)['id'] !== $id, 'duplicate copies');
+    checkBook(!$book['whatsapp_enabled'] && $book['whatsapp_number'] === null, 'contact defaults off');
+    $profileMode = ['whatsapp_mode' => 'profile'];
+    $custom = ['whatsapp_mode' => 'custom', 'whatsapp_number' => '1234 5678'];
+    checkBook($create($custom + $form)['status'] === 422, 'profile sharing required');
+    $accounts = new BookLoop\Models\User($db);
+    $accounts->updateWhatsapp($owner, '+12025550123', true);
+    $second = $create($profileMode + $form)['id'];
+    checkBook($second !== $id, 'duplicate copies');
+    checkBook($books->find($second)['whatsapp_enabled'] && $books->find($second)['whatsapp_number'] === null,
+        'profile mode stores no copy of number');
     $path = '/my-books/' . $id;
     $edit = ['_method' => 'PATCH'] + $form;
     checkBook($get($path . '/edit')->status === 200, 'edit form');
+    checkBook($post($path, $custom + $edit)->status === 303
+        && str_contains($get($path . '/edit')->body, 'value="+97312345678"'), 'custom number saved and restored');
+    checkBook($post($path, ['whatsapp_number' => 'bad'] + $custom + $edit)->status === 422
+        && $post($path, ['whatsapp_mode' => ['bad']] + $edit)->status === 422
+        && $books->find($id)['whatsapp_number'] === '+97312345678', 'reject invalid modes and numbers');
+    $accounts->updateWhatsapp($owner, '+12025550123', false);
+    checkBook($post($path, $custom + $edit)->status === 303 && $post($path, $profileMode + $edit)->status === 422,
+        'paused settings preserved');
+    checkBook($post($path, ['whatsapp_mode' => 'off'] + $edit)->status === 303
+        && !$books->find($id)['whatsapp_enabled'] && $books->find($id)['whatsapp_number'] === null, 'off clears override');
+    $accounts->updateWhatsapp($owner, '+12025550123', true);
+    $post($path, $custom + $edit);
+    checkBook($post($path, $profileMode + $edit)->status === 303 && $books->find($id)['whatsapp_number'] === null,
+        'profile mode clears override');
+    $post($path, $custom + $edit);
     checkBook($post($path, ['_token' => 'bad'] + $edit)->status === 403, 'CSRF');
     foreach (['price' => '-1', 'condition' => 'bad', 'category_id' => '0', 'isbn' => '9780306406158',
         'publication_year' => '9999', 'title' => '', 'author' => [], 'language' => ''] as $key => $bad) {
@@ -75,6 +99,10 @@ try {
     checkBook($get($path . '/edit')->status === 403 && $post($path, $edit)->status === 403
         && $post($path . '/status', $sold)->status === 403 && $post($path, $delete)->status === 403, 'non-owner blocked');
     $signIn($admin);
+    checkBook(!str_contains($get($path . '/edit')->body, 'whatsapp_mode')
+        && !str_contains($get($path . '/edit')->body, '+97312345678')
+        && $post($path, ['whatsapp_mode' => 'off', 'price' => '0'] + $edit)->status === 303
+        && $books->find($id)['whatsapp_number'] === '+97312345678', 'moderation preserves seller contact');
     checkBook($post($path . '/status', $sold)->status === 303 && $books->find($id)['sold_at'] !== null, 'admin marks sold');
     $signIn($owner);
     checkBook($books->totals($owner) === ['total' => 2, 'available' => 1, 'sold' => 1]

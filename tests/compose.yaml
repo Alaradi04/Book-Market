@@ -11,6 +11,7 @@ services:
       - /var/lib/mysql
     volumes:
       - ../database/migrations/001_marketplace.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ../database/migrations/002_whatsapp.sql:/docker-entrypoint-initdb.d/01-whatsapp.sql:ro
       - ../database/seeders/001_categories.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
       - ./permissions.sql:/docker-entrypoint-initdb.d/03-permissions.sql:ro
     healthcheck:

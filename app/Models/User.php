@@ -44,6 +44,19 @@ final class User
             ->execute([$name, $email, $avatar, $id]);
     }
 
+    public function whatsapp(int $id): array
+    {
+        $query = $this->db->prepare('SELECT whatsapp_number, whatsapp_enabled FROM users WHERE id = ? AND is_active = 1');
+        $query->execute([$id]);
+        return $query->fetch() ?: [];
+    }
+
+    public function updateWhatsapp(int $id, ?string $number, bool $enabled): void
+    {
+        $this->db->prepare('UPDATE users SET whatsapp_number = ?, whatsapp_enabled = ? WHERE id = ? AND is_active = 1')
+            ->execute([$number, (int) $enabled, $id]);
+    }
+
     public function changePassword(int $id, string $hash): void
     {
         $this->db->prepare('UPDATE users SET password_hash=? WHERE id=?')->execute([$hash, $id]);
@@ -56,10 +69,10 @@ final class User
         return $query->fetch() ?: null;
     }
 
-    public function create(string $name, string $email, string $hash): void
+    public function create(string $name, string $email, string $hash, ?string $number = null): void
     {
-        // Role and activation always use database defaults.
-        $query = $this->db->prepare('INSERT INTO users (name,email,password_hash) VALUES (?,?,?)');
-        $query->execute([$name, $email, $hash]);
+        // Role, activation and WhatsApp sharing always use database defaults.
+        $query = $this->db->prepare('INSERT INTO users (name,email,password_hash,whatsapp_number) VALUES (?,?,?,?)');
+        $query->execute([$name, $email, $hash, $number]);
     }
 }

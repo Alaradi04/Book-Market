@@ -87,7 +87,7 @@ final class BookService
         $committing = false;
         try {
             $this->db->beginTransaction();
-            $query = $this->db->prepare('SELECT id, role FROM users WHERE id = ? AND is_active = 1 FOR SHARE');
+            $query = $this->db->prepare('SELECT id, role, whatsapp_enabled, whatsapp_number FROM users WHERE id = ? AND is_active = 1 FOR SHARE');
             $query->execute([$actorId]);
             $actor = $query->fetch();
             if (!$actor) {
@@ -105,13 +105,30 @@ final class BookService
 
             if ($action === 'save') {
                 $errors = $this->validate($input);
+                $contact = null;
+                // Moderation and older forms must leave the seller's consent untouched.
+                if (($id === null || $book['seller_id'] === $actorId) && array_key_exists('whatsapp_mode', $input)) {
+                    $mode = $input['whatsapp_mode'];
+                    $number = $mode === 'custom' ? ProfileService::whatsappNumber($input['whatsapp_number'] ?? null) : null;
+                    $enabled = $mode !== 'off';
+                    $unchanged = !empty($book['whatsapp_enabled']) && $book['whatsapp_number'] === $number;
+                    if (!in_array($mode, ['off', 'profile', 'custom'], true)) {
+                        $errors['whatsapp'] = 'Choose a WhatsApp contact option.';
+                    } elseif ($mode === 'custom' && $number === null) {
+                        $errors['whatsapp'] = 'Enter 8 Bahrain digits or an international number starting with +.';
+                    } elseif ($enabled && !$unchanged && (!$actor['whatsapp_enabled'] || ($mode === 'profile' && !$actor['whatsapp_number']))) {
+                        $errors['whatsapp'] = 'Set up WhatsApp sharing in your profile first.';
+                    } else {
+                        $contact = compact('enabled', 'number');
+                    }
+                }
                 if ($id === null && !$photos) {
                     $errors['photo'] = 'Select at least one photo.';
                 }
                 if ($errors) {
                     return ['status' => 422, 'errors' => $errors];
                 }
-                $id = $this->books->save($id, $actorId, $input);
+                $id = $this->books->save($id, $actorId, $input, $contact);
                 $detached = (new BookImage($this->db))->sync($id, $photos, $input);
             } elseif ($id !== null && $action === 'status' && in_array($input['is_sold'] ?? null, ['0', '1'], true)) {
                 $this->books->setSold($id, $input['is_sold'] === '1');

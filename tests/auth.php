@@ -41,11 +41,18 @@ try {
     verify($get('/dashboard')->headers['Location'] === '/login', 'guest redirect');
     verify($post('/register', ['_token' => 'bad'] + $form)->status === 403, 'CSRF rejection');
     verify($post('/register', ['confirmation' => 'wrong'] + $form)->status === 422, 'mismatch');
-    verify($post('/register', $form)->status === 303, 'registration');
+    verify(str_contains($get('/register')->body, 'name="whatsapp_number"')
+        && !str_contains($get('/login')->body, 'name="whatsapp_number"'), 'registration-only contact field');
+    $invalid = $post('/register', ['whatsapp_number' => '123"bad'] + $form);
+    verify($invalid->status === 422 && str_contains($invalid->body, 'whatsapp_number-error')
+        && str_contains($invalid->body, '123&quot;bad'), 'invalid number escaped on redisplay');
+    verify($post('/register', ['whatsapp_number' => ['bad']] + $form)->status === 422, 'reject non-string number');
+    verify($post('/register', ['whatsapp_number' => '1234 5678', 'whatsapp_enabled' => '1'] + $form)->status === 303, 'registration');
     verify($post('/register', $form)->status === 422, 'duplicate rejection');
     $find = $db->prepare('SELECT * FROM users WHERE email = ?');
     $find->execute([$email]);
     $user = $find->fetch();
+    verify($user['whatsapp_number'] === '+97312345678' && !$user['whatsapp_enabled'], 'registration saves private number');
     verify($user['role'] === 'user' && password_verify($password, $user['password_hash']), 'hash and role');
     verify($post('/login', ['password' => 'wrong'] + $form)->status === 422, 'wrong password');
     $old = session_id();
@@ -58,6 +65,9 @@ try {
     verify($get('/admin/dashboard')->status === 200, 'admin access');
     verify(str_contains($get('/categories')->body, 'href="/admin/dashboard"'), 'admin header shortcut');
     verify($post('/logout', [])->status === 303 && !isset($_SESSION['user_id']), 'logout');
+    $contactPath = '/profile/whatsapp';
+    $contact = ['_method' => 'PATCH', 'whatsapp_number' => '1234 5678', 'id' => 0];
+    verify($post($contactPath, $contact)->status === 303 && $get('/profile')->status === 303, 'private contact settings');
     $post('/login', $form);
     $db->prepare('UPDATE users SET is_active=0 WHERE email=?')->execute([$email]);
     verify($get('/dashboard')->status === 303 && !isset($_SESSION['user_id']), 'revocation');
@@ -69,6 +79,21 @@ try {
     $db->prepare("UPDATE users SET is_active=1,role='user' WHERE email=?")->execute([$email]);
     $post('/login', $form);
     $profile = ['_method' => 'PATCH', 'name' => 'Updated <Name>', 'email' => $email, 'role' => 'admin', 'id' => 0];
+    $settings = fn() => (new BookLoop\Models\User($db))->whatsapp($user['id']);
+    verify($post($contactPath, ['_token' => 'bad'] + $contact)->status === 403, 'contact CSRF');
+    verify($post($contactPath, $contact)->status === 303 && $settings()['whatsapp_number'] === '+97312345678'
+        && !$settings()['whatsapp_enabled'], 'local number private by default');
+    $share = ['whatsapp_enabled' => '1', 'whatsapp_number' => '+1 202-555-0123'] + $contact;
+    verify($post($contactPath, $share)->status === 303 && $settings()['whatsapp_enabled']
+        && str_contains($get('/profile')->body, 'value="+12025550123"'), 'international number with consent');
+    verify($post($contactPath, ['whatsapp_number' => '+9731234567'] + $share)->status === 422
+        && $settings()['whatsapp_number'] === '+12025550123', 'invalid Bahrain length preserves number');
+    verify($post($contactPath, ['whatsapp_number' => ['bad']] + $contact)->status === 422
+        && $post($contactPath, ['whatsapp_enabled' => 'yes'] + $contact)->status === 422, 'malformed contact fields');
+    verify($post($contactPath, $contact)->status === 303 && !$settings()['whatsapp_enabled']
+        && $settings()['whatsapp_number'] === '+97312345678', 'disable and retain number');
+    verify($post($contactPath, ['whatsapp_number' => ''] + $share)->status === 303
+        && !$settings()['whatsapp_enabled'] && $settings()['whatsapp_number'] === null, 'clear disables sharing');
     verify($post('/profile', ['_token' => 'bad'] + $profile)->status === 403, 'profile CSRF');
     verify($post('/profile', ['name' => ''] + $profile)->status === 422, 'profile name validation');
     verify($post('/profile', $profile)->status === 303 && str_contains($get('/profile')->body, 'Updated &lt;Name&gt;')

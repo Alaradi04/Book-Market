@@ -8,6 +8,10 @@ if ($register) {
     $fields[] = ['name', 'Public display name', 'text', 'nickname', ''];
 }
 $fields[] = ['email', 'Email address', 'email', 'username', ''];
+if ($register) {
+    $fields[] = ['whatsapp_number', 'WhatsApp number (optional)', 'tel', 'tel',
+        'Enter 8 digits for Bahrain (+973) or include + and your country code. Sharing is off by default.'];
+}
 $fields[] = ['password', 'Password', 'password', $register ? 'new-password' : 'current-password',
     $register ? 'At least 12 characters and at most 72 bytes.' : ''];
 if ($register) {

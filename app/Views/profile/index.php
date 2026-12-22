@@ -36,6 +36,30 @@ $errors = $data['errors'];
             </div>
             <button class="btn">Save profile</button>
         </form>
+        <form class="panel mt-6 space-y-5" id="whatsapp" action="/profile/whatsapp" method="post">
+            <input type="hidden" name="_token" value="<?= Csrf::token() ?>">
+            <input type="hidden" name="_method" value="PATCH">
+            <h2 class="text-3xl">WhatsApp contact</h2>
+            <div>
+                <label for="whatsapp-number" class="mb-2 block text-sm font-semibold">WhatsApp number (optional)</label>
+                <input type="tel" dir="ltr" id="whatsapp-number" name="whatsapp_number" autocomplete="tel"
+                       maxlength="32" placeholder="+973 XXXX XXXX"
+                       value="<?= $escape($data['contact']['whatsapp_number'] ?? '') ?>"
+                       aria-describedby="whatsapp-hint<?= isset($errors['whatsapp']) ? ' whatsapp-error' : '' ?>"
+                       <?= isset($errors['whatsapp']) ? 'aria-invalid="true" autofocus' : '' ?>>
+                <p id="whatsapp-hint" class="mt-1 text-sm text-muted">Enter 8 digits for Bahrain (+973), or include + and your country code. Clear and save to remove the number and turn off sharing.</p>
+                <?php if (isset($errors['whatsapp'])): ?>
+                    <p id="whatsapp-error" class="error" role="alert"><?= $escape($errors['whatsapp']) ?></p>
+                <?php endif ?>
+            </div>
+            <label class="flex items-start gap-3 font-semibold">
+                <input class="mt-1 size-4 shrink-0 accent-forest" type="checkbox" name="whatsapp_enabled" value="1"
+                       <?= !empty($data['contact']['whatsapp_enabled']) ? 'checked' : '' ?>>
+                Allow signed-in members to see my number on books I enable for WhatsApp.
+            </label>
+            <p class="text-sm text-muted">Guests cannot see your number. Choose contact options in My books. Turning this off pauses all saved choices, including book-specific numbers.</p>
+            <button class="btn">Save WhatsApp settings</button>
+        </form>
         <form class="panel mt-6 space-y-5" action="/profile/password" method="post">
             <input type="hidden" name="_token" value="<?= Csrf::token() ?>">
             <input type="hidden" name="_method" value="PATCH">

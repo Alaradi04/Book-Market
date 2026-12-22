@@ -29,7 +29,8 @@ final class AuthController
             $password = $input('password');
             $status = 422;
             if ($register) {
-                $errors = $auth->register($name, $email, $password, $input('confirmation'));
+                $errors = $auth->register($name, $email, $password, $input('confirmation'),
+                    $request->form['whatsapp_number'] ?? '');
                 if (!$errors) {
                     Session::flash('notice', 'Account created. Sign in to continue.');
                     return Response::redirect('/login');
@@ -48,7 +49,8 @@ final class AuthController
             }
         }
 
-        return Response::view('auth/form', compact('register', 'name', 'email', 'errors', 'notice'), $status);
+        $whatsapp_number = $register ? $input('whatsapp_number') : '';
+        return Response::view('auth/form', compact('register', 'name', 'email', 'whatsapp_number', 'errors', 'notice'), $status);
     }
 
     public function logout(): Response

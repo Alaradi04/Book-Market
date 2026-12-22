@@ -61,7 +61,9 @@ final class Book
     public function detail(string $id): ?array
     {
         // Direct links remain useful after the seller marks a copy sold.
-        $query = $this->db->prepare('SELECT b.*, u.name AS seller, c.name AS category, c.slug'
+        $query = $this->db->prepare('SELECT b.id, b.category_id, b.title, b.author, b.isbn, b.description,
+            b.price, b.`condition`, b.language, b.publisher, b.publication_year, b.is_sold, b.sold_at, b.created_at,
+            u.name AS seller, c.name AS category, c.slug'
             . self::PUBLIC_FROM . ' AND b.id = ?');
         $query->execute([$id]);
         return $query->fetch() ?: null;
@@ -106,7 +108,7 @@ final class Book
         return $query->fetchAll();
     }
 
-    public function save(?string $id, int $actor, array $values): string
+    public function save(?string $id, int $actor, array $values, ?array $contact = null): string
     {
         // Column names come exclusively from the constant allowlist.
         $assignments = [];
@@ -114,6 +116,11 @@ final class Book
         foreach (self::FIELDS as $field) {
             $assignments[] = "`$field` = ?";
             $params[] = $values[$field] === '' ? null : $values[$field];
+        }
+        if ($contact !== null) {
+            $assignments[] = 'whatsapp_enabled = ?, whatsapp_number = ?';
+            $params[] = (int) $contact['enabled'];
+            $params[] = $contact['number'];
         }
         $columns = implode(', ', $assignments);
         $sql = $id === null ? "INSERT INTO books SET $columns, seller_id = ?" : "UPDATE books SET $columns WHERE id = ?";

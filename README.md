@@ -58,6 +58,12 @@ See [PHPUnit setup and troubleshooting](docs/development-guide.md#phase-15-phpun
 
 Rebuild with `docker compose up -d --build app` after loading the environment file. Sign in again after the rebuild. See the [security review](docs/security.md) for session limits, storage permissions and verification steps.
 
+## WhatsApp profile settings
+
+Apply [migration 002](docs/database.md#whatsapp-contact-storage) before using [My profile](http://localhost:8080/profile#whatsapp). Enter eight local digits for Bahrain or a number with an international prefix. Sharing starts off. Uncheck the box and save to keep a private number, or clear the field and save to remove it.
+
+In [Add a book](http://localhost:8080/my-books/create) or Edit book, choose Off, your profile number or a separate number. Enable sharing in My profile before opting in. Buyer-facing contact is still pending.
+
 ## Technology stack
 
 Native PHP 8.3+, Composer PSR-4, Apache, MySQL 8.x through PDO, PHP sessions, server-rendered HTML5, locally compiled Tailwind CSS and vanilla JavaScript. Development uses Git, Docker Compose, phpMyAdmin and PHPUnit.

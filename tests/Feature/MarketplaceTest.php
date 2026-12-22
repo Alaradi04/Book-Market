@@ -43,6 +43,24 @@ final class MarketplaceTest extends DatabaseTestCase
         self::assertSame($row['id'], $auth->authenticate($email, $password)['id']);
     }
 
+    public function testContactDefaultsAndPublicDetailPrivacy(): void
+    {
+        (new User($this->db))->create('Seller', 'contact@example.invalid', 'disabled');
+        $seller = (int) $this->db->lastInsertId();
+        $this->db->exec("INSERT INTO books (seller_id, category_id, title, author, price, `condition`, language)
+            SELECT $seller, MIN(id), 'Fixture', 'Author', 1, 'new', 'English' FROM categories");
+        $id = (int) $this->db->lastInsertId();
+        foreach (['users' => $seller, 'books' => $id] as $table => $key) {
+            $row = $this->db->query("SELECT whatsapp_number, whatsapp_enabled FROM $table WHERE id = $key")->fetch();
+            self::assertNull($row['whatsapp_number']);
+            self::assertSame(0, $row['whatsapp_enabled']);
+            $this->db->exec("UPDATE $table SET whatsapp_number = '+12025550123', whatsapp_enabled = 1 WHERE id = $key");
+        }
+        $detail = (new Book($this->db))->detail((string) $id);
+        self::assertArrayNotHasKey('whatsapp_number', $detail);
+        self::assertArrayNotHasKey('whatsapp_enabled', $detail);
+    }
+
     public function testSoldCopyStaysSavedUntilRemovedAndCanBeRelisted(): void
     {
         $users = new User($this->db);
