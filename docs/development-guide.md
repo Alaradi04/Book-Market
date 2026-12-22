@@ -373,7 +373,7 @@ After installation, the last command runs both suites independently of the devel
 
 ### Interpreting the result
 
-The verified baseline is 28 PHPUnit tests with 75 assertions. Nineteen are unit cases, two are native database feature tests and seven run the existing workflows. Those seven check exit codes, expected PASS counts and PHP diagnostics for 201 underlying checks. Do not add these counts to the PHPUnit test total. When adding a script check, update its expected count in WorkflowTest. Browser appearance and keyboard usability still require separate verification.
+The verified baseline is 28 PHPUnit tests with 75 assertions. Nineteen are unit cases, two are native database feature tests and seven run the existing workflows. Those seven check exit codes, expected PASS counts and PHP diagnostics for 203 underlying checks. Do not add these counts to the PHPUnit test total. When adding a script check, update its expected count in WorkflowTest. Browser appearance and keyboard usability still require separate verification.
 
 Exercise — Add a case to AccountTest::passwords for exactly 72 UTF-8 bytes using 36 repetitions of the Arabic letter ب. Run the Unit command and compare it with the existing 37-letter case.
 

@@ -10,6 +10,7 @@ Start with the [installation, backup and deployment guide](docs/release.md). Onc
 4. [Routes and access rules](docs/routes.md)
 5. [Implementation roadmap](docs/roadmap.md)
 6. [Development guide](docs/development-guide.md)
+7. [Interface review and proposed improvements](docs/interface-review.md)
 
 ## Phase 7 · Shared interface
 

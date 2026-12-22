@@ -17,6 +17,7 @@ final class MarketplaceController
 {
     public function categories(): Response
     {
+        Access::current();
         return Response::view('market/categories', [
             'categories' => (new Category(Database::connect()))->directory(),
         ]);

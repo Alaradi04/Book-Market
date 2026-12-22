@@ -53,8 +53,10 @@ try {
     verify(str_contains($get('/dashboard')->body, '&lt;Test&gt;'), 'member view and escaping');
     verify($get('/login')->status === 303, 'guest-only page');
     verify($get('/admin/dashboard')->status === 403, 'admin denial');
+    verify(!str_contains($get('/categories')->body, 'href="/admin/dashboard"'), 'member header hides administration');
     $db->prepare("UPDATE users SET role='admin' WHERE email=?")->execute([$email]);
     verify($get('/admin/dashboard')->status === 200, 'admin access');
+    verify(str_contains($get('/categories')->body, 'href="/admin/dashboard"'), 'admin header shortcut');
     verify($post('/logout', [])->status === 303 && !isset($_SESSION['user_id']), 'logout');
     $post('/login', $form);
     $db->prepare('UPDATE users SET is_active=0 WHERE email=?')->execute([$email]);

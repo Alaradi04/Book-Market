@@ -22,6 +22,8 @@ final class Access
             Session::resetIdentity();
             return null;
         }
+        // Presentation only. Protected routes check the fresh database role below.
+        $_SESSION['show_admin_link'] = $user['role'] === 'admin';
         return $user;
     }
 

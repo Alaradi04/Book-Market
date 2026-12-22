@@ -1,3 +1,43 @@
+const header = document.querySelector('.site-header');
+if (header) {
+    const trigger = header.querySelector('.nav-trigger');
+    const links = header.querySelector('#site-links');
+    const account = header.querySelector('.account-menu');
+    const desktop = window.matchMedia('(min-width: 64rem)');
+
+    function setNavigation(open) {
+        trigger.hidden = desktop.matches;
+        links.hidden = !desktop.matches && !open;
+        trigger.setAttribute('aria-expanded', String(!links.hidden));
+        if (!open && account) account.open = false;
+    }
+
+    setNavigation(false);
+    desktop.addEventListener('change', () => {
+        const focused = document.activeElement;
+        setNavigation(false);
+        if (desktop.matches && focused === trigger) links.querySelector('a').focus();
+        else if (links.hidden && links.contains(focused)) trigger.focus();
+    });
+    trigger.addEventListener('click', () => setNavigation(links.hidden));
+    header.addEventListener('keydown', event => {
+        if (event.key !== 'Escape') return;
+        if (account?.open) {
+            account.open = false;
+            account.querySelector('summary').focus();
+        } else if (!desktop.matches && !links.hidden) {
+            setNavigation(false);
+            trigger.focus();
+        }
+    });
+    function closeOutside(event) {
+        if (!header.contains(event.target)) setNavigation(false);
+        else if (account && !account.contains(event.target)) account.open = false;
+    }
+    document.addEventListener('click', closeOutside);
+    document.addEventListener('focusin', closeOutside);
+}
+
 for (const button of document.querySelectorAll('.toggle')) {
     const input = document.getElementById(button.getAttribute('aria-controls'));
     const label = input.labels[0].textContent.toLowerCase();
