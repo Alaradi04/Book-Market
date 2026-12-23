@@ -60,6 +60,8 @@ Rebuild with `docker compose up -d --build app` after loading the environment fi
 
 ## Email verification
 
+Mailpit remains the default. Use the [Gmail setup](docs/smtp.md#gmail) or [custom SMTP guide](docs/smtp.md#configure-a-provider) to check provider login before switching to real delivery.
+
 [Migration 003](docs/database.md#email-verification-storage) stores verification status and code history. [Local email delivery](docs/development-guide.md#local-email-delivery) uses PHPMailer and a [Mailpit inbox](http://localhost:8025/). Run `.\database\run.cmd migrate` to apply [migration 004](database/migrations/004_registration_verification.sql). New registrations go to [email verification](docs/development-guide.md#email-verification-service). In development, read the code in Mailpit. Existing accounts retain access.
 
 ## WhatsApp profile settings

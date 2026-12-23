@@ -8,6 +8,14 @@ services:
     environment:
       DB_HOST: db
       APP_URL: ${APP_URL:-http://localhost:8080}
+      APP_ENV: ${APP_ENV:-development}
+      MAIL_TRANSPORT: ${MAIL_TRANSPORT:-mailpit}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_ENCRYPTION: ${SMTP_ENCRYPTION:-starttls}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-}
       DB_DATABASE: bookloop
       DB_USER: bookloop
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}

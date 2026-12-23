@@ -8,6 +8,9 @@ use BookLoop\Core\Request;
 use BookLoop\Core\Session;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
+if ((getenv('MAIL_TRANSPORT') ?: 'mailpit') !== 'mailpit') {
+    throw new RuntimeException('Run the isolated tests with Mailpit.');
+}
 $isolated = getenv('APP_ENV') === 'testing' && getenv('DB_HOST') === 'test-db'
     && getenv('DB_USER') === 'bookloop_books_test';
 if (PHP_SAPI !== 'cli' || getenv('DB_DATABASE') !== 'bookloop_test' || (!$isolated && getenv('DB_USER') !== 'bookloop_auth_test')) {

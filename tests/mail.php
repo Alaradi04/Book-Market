@@ -11,6 +11,11 @@ if (PHP_SAPI !== 'cli') {
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 
+if ((getenv('MAIL_TRANSPORT') ?: 'mailpit') !== 'mailpit' || getenv('APP_ENV') === 'production') {
+    fwrite(STDERR, "Local Mailpit test only. Use tests/smtp.php to check SMTP.\n");
+    exit(1);
+}
+
 $subject = 'BookLoop delivery test ' . bin2hex(random_bytes(5));
 $recipient = 'reader@example.test';
 $body = "Welcome to BookLoop! مرحباً\nThis is a local delivery test. No action is required.";

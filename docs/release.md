@@ -72,7 +72,7 @@ Record the project name. Compare category and listing counts, open a book photo 
 ## Deployment checklist
 
 - Build a versioned release from the locked dependencies. Use `composer install --no-dev --optimize-autoloader` in the release build and ship compiled CSS. The current Dockerfile relies on a source mount. Supply the release tree read-only and a persistent writable upload volume.
-- Serve only public/ through HTTPS. Pass APP_ENV=production explicitly to PHP. The local Compose file does not forward it. Keep MySQL private, omit phpMyAdmin and Mailpit, separate migration credentials and review [security limitations](security.md). MailService refuses production delivery until a real provider is configured.
+- Serve only public/ through HTTPS. Set APP_ENV=production in the deployment environment. Compose forwards it to PHP. Keep MySQL private, omit phpMyAdmin and Mailpit, separate migration credentials and review [security limitations](security.md). Configure [authenticated SMTP](smtp.md) before enabling production traffic.
 - Rehearse on staging with a paired backup. Check /health, login cookie flags, guest redirects, upload permissions, search and admin authorization. Monitor errors, disk usage and backup success.
 - For rollback, pause writes and switch back to the previous release if the schema is compatible. Otherwise recover the matching database and photos together in isolation. Reconcile any newer writes before switching traffic.
 

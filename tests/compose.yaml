@@ -36,6 +36,7 @@ services:
         condition: service_healthy
     environment:
       APP_ENV: testing
+      MAIL_TRANSPORT: mailpit
       DB_HOST: test-db
       DB_DATABASE: bookloop_test
       DB_USER: bookloop_books_test

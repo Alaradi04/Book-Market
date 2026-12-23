@@ -43,6 +43,8 @@ An image packages runtime software. A container is a running instance of an imag
 
 ## Local email delivery
 
+For real inbox delivery, use the [SMTP configuration and test guide](smtp.md). The following checks use local capture only.
+
 BookLoop uses [PHPMailer](https://github.com/PHPMailer/PHPMailer) to create a plain-text UTF-8 message and send it to mailpit on port 1025 inside Docker. [Mailpit](https://mailpit.axllent.org/docs/install/docker/) captures the message locally. The inbox listens on the host loopback address at port 8025. No email provider or password is needed.
 
 For an existing checkout, use PowerShell from the repository root. The temporary Composer container writes the locked packages to vendor. The running app can then read them.
@@ -390,7 +392,7 @@ After installation, the last command runs both suites independently of the devel
 
 ### Interpreting the result
 
-The verified baseline is 33 PHPUnit tests with 130 assertions. Nineteen are unit cases, seven are native database feature tests and seven run the existing workflows. Those seven check exit codes, expected PASS counts and PHP diagnostics for 262 underlying checks. Do not add these counts to the PHPUnit test total. When adding a script check, update its expected count in WorkflowTest. Browser appearance and keyboard usability still require separate verification.
+The verified baseline is 41 PHPUnit tests with 146 assertions. Twenty-seven are unit cases, seven are native database feature tests and seven run the existing workflows. Those seven check exit codes, expected PASS counts and PHP diagnostics for 262 underlying checks. Do not add these counts to the PHPUnit test total. When adding a script check, update its expected count in WorkflowTest. Browser appearance and keyboard usability still require separate verification.
 
 ## Email verification service
 
