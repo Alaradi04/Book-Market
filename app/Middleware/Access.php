@@ -18,7 +18,7 @@ final class Access
             return null;
         }
         $user = (new User(Database::connect()))->active($_SESSION['user_id']);
-        if (!$user || !hash_equals($user['stamp'], $_SESSION['stamp'] ?? '')) {
+        if (!$user || $user['needs_verification'] || !hash_equals($user['stamp'], $_SESSION['stamp'] ?? '')) {
             Session::resetIdentity();
             return null;
         }

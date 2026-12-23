@@ -46,8 +46,8 @@ final class Admin
         $this->db->beginTransaction();
         try {
             // Serialize changes and recheck the caller after any competing update.
-            $admins = $this->db->query("SELECT id FROM users WHERE role='admin' AND is_active=1
-                ORDER BY id FOR UPDATE")->fetchAll(PDO::FETCH_COLUMN);
+            $admins = $this->db->query("SELECT id FROM users WHERE role='admin' AND is_active=1 AND NOT "
+                . User::NEEDS_VERIFICATION . ' ORDER BY id FOR UPDATE')->fetchAll(PDO::FETCH_COLUMN);
             if (!in_array($actor, $admins, true)) {
                 return 403;
             }
@@ -58,7 +58,7 @@ final class Admin
                 return 404;
             }
             if ($active === '0' && ($account['id'] === $actor ||
-                ($account['role'] === 'admin' && $account['is_active'] && count($admins) <= 1))) {
+                (in_array($account['id'], $admins, true) && count($admins) <= 1))) {
                 return 403;
             }
             $this->db->prepare('UPDATE users SET is_active=? WHERE id=?')->execute([$active, $target]);

@@ -8,13 +8,17 @@ use PDO;
 
 final class User
 {
+    // Legacy accounts keep access until they change their email.
+    public const NEEDS_VERIFICATION = '(email_verification_required = 1 AND email_verified_at IS NULL)';
+
     public function __construct(private PDO $db)
     {
     }
 
     public function active(int $id): ?array
     {
-        $query = $this->db->prepare('SELECT id, name, role, email, password_hash, profile_image FROM users WHERE id = ? AND is_active = 1');
+        $query = $this->db->prepare('SELECT id, name, role, email, password_hash, profile_image, '
+            . self::NEEDS_VERIFICATION . ' AS needs_verification FROM users WHERE id = ? AND is_active = 1');
         $query->execute([$id]);
         $row = $query->fetch();
         if (!$row) {
@@ -32,7 +36,7 @@ final class User
 
     public function lockAccount(int $id): ?array
     {
-        $query = $this->db->prepare('SELECT email, password_hash, profile_image FROM users
+        $query = $this->db->prepare('SELECT email, password_hash, profile_image, email_verified_at FROM users
             WHERE id = ? AND is_active = 1 FOR UPDATE');
         $query->execute([$id]);
         return $query->fetch() ?: null;
@@ -64,9 +68,8 @@ final class User
 
     public function credentials(string $email): ?array
     {
-        $query = $this->db->prepare('SELECT id, email, password_hash, is_active,
-            (email_verification_required AND email_verified_at IS NULL) AS needs_verification
-            FROM users WHERE email = ?');
+        $query = $this->db->prepare('SELECT id, email, password_hash, is_active, '
+            . self::NEEDS_VERIFICATION . ' AS needs_verification FROM users WHERE email = ?');
         $query->execute([$email]);
         return $query->fetch() ?: null;
     }

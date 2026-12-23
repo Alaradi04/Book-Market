@@ -14,11 +14,11 @@ final class WorkflowTest extends DatabaseTestCase
     {
         return [
             'core' => ['core', 12],
-            'accounts' => ['auth', 51],
+            'accounts' => ['auth', 69],
             'inventory' => ['books', 40],
-            'marketplace' => ['marketplace', 50],
+            'marketplace' => ['marketplace', 51],
             'favorites' => ['favorites', 20],
-            'administration' => ['admin', 38],
+            'administration' => ['admin', 40],
             'multipart uploads' => ['images', 30],
         ];
     }

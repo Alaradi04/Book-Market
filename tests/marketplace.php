@@ -23,6 +23,8 @@ function verifyPage(bool $ok, string $label): void
     echo "PASS $label\n";
 }
 
+BookLoop\Core\Session::start();
+ob_start();
 $router = require dirname(__DIR__) . '/routes/web.php';
 $get = fn($path, $query = []) => $router->dispatch(new Request('GET', $path, $query));
 $tag = bin2hex(random_bytes(8));
@@ -87,6 +89,14 @@ try {
     $accounts->create('Buyer', "$tag-buyer@example.invalid", 'disabled');
     $users[] = $db->lastInsertId();
     $buyer = $accounts->active((int) end($users));
+    $buyerSession = ['user_id' => $buyer['id'], 'stamp' => $buyer['stamp']];
+    $_SESSION = $buyerSession;
+    $pendingDetail = $get('/books/' . $id);
+    verifyPage($pendingDetail->status === 200 && $private($pendingDetail->body)
+        && str_contains($pendingDetail->body, 'Sign in to contact') && !isset($_SESSION['user_id']),
+        'pending account cannot see contact even with a matching session stamp');
+    $db->prepare('UPDATE users SET email_verified_at=NOW() WHERE id=?')->execute([$buyer['id']]);
+    $buyer = $accounts->active($buyer['id']);
     $_SESSION = ['user_id' => $buyer['id'], 'stamp' => $buyer['stamp']];
     $html = $get('/books/' . $id)->body;
     verifyPage(str_contains($html, '+12025550124') && str_contains($html, 'https://wa.me/12025550124?text=')
@@ -163,4 +173,6 @@ try {
     if ($category) {
         $db->prepare('DELETE FROM categories WHERE id=?')->execute([$category]);
     }
+    session_destroy();
+    ob_end_flush();
 }

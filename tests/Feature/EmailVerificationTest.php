@@ -77,6 +77,7 @@ final class EmailVerificationTest extends DatabaseTestCase
             self::assertFalse($this->service->verify($this->id, $wrong));
         }
         self::assertSame(5, $this->record()['attempts']);
+        self::assertSame('exhausted', $this->service->status($this->id, $this->email)['state']);
         self::assertNotNull($this->record()['invalidated_at']);
         self::assertFalse($this->service->verify($this->id, $code));
         self::assertFalse($this->service->send($this->id));
@@ -87,6 +88,9 @@ final class EmailVerificationTest extends DatabaseTestCase
     {
         $this->issue();
         $first = $this->record();
+        $status = $this->service->status($this->id, $this->email);
+        self::assertGreaterThan(0, $status['cooldown']);
+        self::assertLessThanOrEqual(600, $status['seconds']);
         self::assertSame(600, strtotime($first['expires_at']) - strtotime($first['created_at']));
         $this->db->exec("UPDATE email_verifications SET created_at=NOW()-INTERVAL 60 SECOND WHERE user_id=$this->id");
         $code = $this->issue();
@@ -94,6 +98,7 @@ final class EmailVerificationTest extends DatabaseTestCase
         $this->db->exec("UPDATE email_verifications SET created_at=NOW()-INTERVAL 10 MINUTE, expires_at=NOW()
             WHERE user_id=$this->id AND pending=1");
         self::assertFalse($this->service->verify($this->id, $code));
+        self::assertSame('expired', $this->service->status($this->id, $this->email)['state']);
         $code = $this->issue();
         $this->db->exec("UPDATE users SET is_active=0 WHERE id=$this->id");
         self::assertFalse($this->service->verify($this->id, $code));

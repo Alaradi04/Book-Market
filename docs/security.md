@@ -24,6 +24,22 @@ Keep Set-Cookie values private. The isolated suite passed 28 tests with 75 asser
 
 Docker returned 404 for /.env, /composer.json and /storage/uploads/books/. A guest request to /admin/dashboard returned 303. The access log recorded /books without its test query. With XAMPP stopped, an isolated Apache server using AllowOverride All returned 403 for both /Book-Market/README.md and /Book-Market/public/index.php. The actual host server remains untested.
 
+## Email verification and permissions
+
+Access::current reloads the active account on each protected request and before revealing seller contact. It clears the member session when the credential stamp changes or required email verification is missing. Roles grant no exemption. Accounts created before migration 004 keep access until an email change. Application registration explicitly requires verification. Direct database inserts default to the legacy exemption, so use registration to create accounts.
+
+| Account state | Access |
+| --- | --- |
+| Pending verification | Public browsing, prices and the pending verification flow. No private contact or member tools. |
+| Verified or legacy active member | Member tools and eligible seller contact. Admin pages require an admin role. |
+| Suspended | Public browsing only. A code cannot reactivate an account. |
+
+First-admin provisioning checks eligibility. Inventory writes and administrative activation changes recheck eligibility under database locks. A pending browser session stops working once another session verifies the address.
+
+Run `.\tests\run.cmd` in PowerShell with Docker running. The isolated workflows cover pending reads and writes, stale sessions, seller contact and admin access. Mailpit is a local test inbox. Anyone with inbox access can read its codes. Do not expose it publicly.
+
+**Exercise** Register a disposable account, leave verification open and visit Favorites in another tab. Complete verification in the first tab and reopen Favorites to compare the results.
+
 ## Remaining risks
 
 The application database account has SELECT, INSERT, UPDATE and DELETE on bookloop.* only. It can still modify roles directly. Restrict administrative credentials and review column grants before deployment. Keep phpMyAdmin local. The login limiter uses local state that resets on container replacement.

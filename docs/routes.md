@@ -32,6 +32,7 @@ Paths grouped in a row share the same access rule. Braces identify route paramet
 | Guest | GET, POST | /register, /login |
 | Pending registration or email change | GET, POST | /verify-email |
 | Pending registration or email change | POST | /verify-email/resend |
+| Pending registration or email change | POST | /verify-email/change |
 | Active member | POST | /logout |
 | Active member | GET | /dashboard, /favorites, /profile |
 | Active member | PATCH | /profile, /profile/password, /profile/whatsapp |

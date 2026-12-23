@@ -18,6 +18,9 @@
     input[aria-invalid] { @apply border-red-700; }
 }
 @layer components {
+    .code-digits { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(5px, 1.4vw, 12px); }
+    .code-digits input { @apply min-w-0 px-0 text-center text-xl font-bold tabular-nums; }
+    .code-digits input:focus { outline: 2px solid #244c38; outline-offset: 2px; }
     .photo { @apply rounded-xl border border-forest/20 p-2; }
     .photo img { @apply mb-2 h-40 w-full rounded-lg bg-stone-100 object-contain; }
     .photo label { @apply flex cursor-pointer items-center gap-2 py-2 text-sm; }

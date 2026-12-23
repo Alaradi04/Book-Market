@@ -32,6 +32,7 @@ function verifyAdmin(bool $ok, string $label): void
 }
 
 Session::start();
+ob_start();
 $router = require dirname(__DIR__) . '/routes/web.php';
 $login = function (int $id) use ($db): void {
     $_SESSION = ['user_id' => $id, 'stamp' => (new User($db))->active($id)['stamp']];
@@ -64,6 +65,12 @@ try {
         [$method, $path] = explode(' ', $route);
         verifyAdmin($write($path, $method)->status === 403, "member denied $route");
     }
+    $login($admin);
+    $db->prepare('UPDATE users SET email_verification_required=1 WHERE id=?')->execute([$admin]);
+    verifyAdmin(($get('dashboard')->headers['Location'] ?? '') === '/login' && !isset($_SESSION['user_id']),
+        'admin session loses access when verification becomes required');
+    verifyAdmin($model->setActive($admin, (string) $second, '0') === 403, 'pending admin cannot deactivate another admin');
+    $db->prepare('UPDATE users SET email_verified_at=NOW() WHERE id=?')->execute([$admin]);
     $login($admin);
     verifyAdmin($write('categories', 'POST', ['_token' => 'bad'])->status === 403, 'CSRF');
     $category = ['name' => "Category $tag", 'slug' => "category-$tag", 'description' => '<sample>'];
@@ -138,4 +145,5 @@ try {
     }
     $db->prepare('DELETE FROM categories WHERE slug=?')->execute(["category-$tag"]);
     session_destroy();
+    ob_end_flush();
 }

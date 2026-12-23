@@ -67,20 +67,51 @@ try {
     verify($user['email_verified_at'] === null && $get('/dashboard')->headers['Location'] === '/login'
         && str_contains($get('/verify-email')->body, 'one-time-code'), 'pending registration cannot access dashboard');
     $code = $readCode($email);
+    foreach (['/profile', '/profile/avatar', '/favorites', '/my-books', '/my-books/create', '/admin/dashboard'] as $route) {
+        verify(($get($route)->headers['Location'] ?? '') === '/login', "pending account denied $route");
+    }
+    foreach (['/profile/whatsapp' => 'PATCH', '/favorites/1' => 'POST', '/my-books' => 'POST',
+        '/admin/categories' => 'POST'] as $route => $method) {
+        $fields = $method === 'POST' ? [] : ['_method' => $method];
+        verify(($post($route, $fields)->headers['Location'] ?? '') === '/login', "pending account denied $method $route");
+    }
+    verify($get('/books')->status === 200 && $get('/categories')->status === 200, 'pending account can browse');
+    $initialPending = $_SESSION;
+    $_SESSION['verification']['expires'] = time() - 1;
+    verify($get('/verify-email')->headers['Location'] === '/login' && !isset($_SESSION['verification']), 'pending session timeout');
+    $_SESSION = $initialPending;
     verify($post('/verify-email', ['_token' => 'invalid', 'code' => $code])->status === 403
         && $post('/verify-email/resend', ['_token' => 'invalid'])->status === 403, 'verification CSRF');
     verify($post('/verify-email/resend', [])->status === 303
         && str_contains($get('/verify-email')->body, 'Please wait'), 'resend cooldown');
-    verify($post('/verify-email', ['code' => 'invalid'])->status === 422 && !isset($_SESSION['user_id']), 'invalid code rejected');
+    $failed = $post('/verify-email', ['code' => 'invalid']);
+    verify($failed->status === 422 && !isset($_SESSION['user_id']), 'invalid code rejected');
+    verify(str_contains($failed->body, '4 attempts left') && str_contains($get('/verify-email')->body, '4 attempts left'),
+        'refresh preserves attempts');
+    $corrected = 'corrected-' . $email;
+    $correct = ['email' => $corrected, 'current' => $password];
+    verify($post('/verify-email/change', ['_token' => 'bad'] + $correct)->status === 403, 'correction CSRF');
+    verify($post('/verify-email/change', ['current' => 'bad'] + $correct)->status === 422, 'correction requires password');
+    verify($post('/verify-email/change', $correct)->headers['Location'] === '/verify-email'
+        && str_contains($get('/verify-email')->body, $corrected), 'correct address while pending');
+    $priorCode = $db->prepare('SELECT invalidated_at FROM email_verifications WHERE email=?');
+    $priorCode->execute([$email]);
+    verify((bool) $priorCode->fetchColumn(), 'previous address code cancelled');
+    $email = $form['email'] = $corrected;
+    $code = $readCode($email);
     Session::resetIdentity();
     verify($post('/login', $form)->headers['Location'] === '/verify-email' && !isset($_SESSION['user_id']), 'resume pending signup');
+    $pendingBeforeSuccess = $_SESSION;
     $old = session_id();
     verify($post('/verify-email', ['code' => $code, 'user_id' => 0])->headers['Location'] === '/dashboard'
         && $_SESSION['user_id'] === $user['id'] && !isset($_SESSION['verification']) && session_id() !== $old,
         'verified session bound to pending user');
     $find->execute([$email]);
-    verify($find->fetch()['email_verified_at'] !== null && $get('/dashboard')->status === 200, 'verification persisted');
+    verify($find->fetch()['email_verified_at'] !== null && str_contains($get('/dashboard')->body, 'Email verified.'), 'verification persisted');
     $post('/logout', []);
+    $_SESSION = $pendingBeforeSuccess;
+    verify($get('/verify-email')->headers['Location'] === '/login' && !isset($_SESSION['verification']),
+        'stale verification session closed after success');
     $_SERVER['REMOTE_ADDR'] = 'login-' . bin2hex(random_bytes(8));
     verify($post('/login', ['password' => 'wrong'] + $form)->status === 422, 'wrong password');
     $old = session_id();

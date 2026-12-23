@@ -1,3 +1,80 @@
+const verification = document.querySelector('[data-verification]');
+if (verification) {
+    const code = document.getElementById('code');
+    const resend = document.getElementById('resend');
+    const started = Date.now();
+    const clock = seconds => [Math.floor(seconds / 60), seconds % 60]
+        .map(value => String(value).padStart(2, '0')).join(':');
+
+    if (code) {
+        const row = document.createElement('div');
+        row.className = 'code-digits';
+        row.dir = 'ltr';
+        const digits = Array.from({ length: 6 }, (_, index) => {
+            const field = document.createElement('input');
+            field.type = 'text';
+            field.inputMode = 'numeric';
+            field.pattern = '[0-9]';
+            field.required = true;
+            field.autocomplete = index === 0 ? 'one-time-code' : 'off';
+            field.setAttribute('aria-label', 'Digit ' + (index + 1) + ' of 6');
+            field.addEventListener('focus', () => field.select());
+            field.addEventListener('click', () => field.select());
+            field.addEventListener('keydown', event => {
+                if (event.key === 'Backspace' && !field.value && index) {
+                    event.preventDefault();
+                    digits[index - 1].value = '';
+                    digits[index - 1].focus();
+                } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+                    event.preventDefault();
+                    digits[index + (event.key === 'ArrowLeft' ? -1 : 1)]?.focus();
+                }
+            });
+            function distribute(text) {
+                const numbers = text.replace(/\D/g, '');
+                const start = numbers.length >= 6 ? 0 : index;
+                if (!numbers) field.value = '';
+                for (const [offset, digit] of [...numbers.slice(0, 6 - start)].entries()) {
+                    digits[start + offset].value = digit;
+                }
+                digits[Math.min(5, start + numbers.length)].focus();
+            }
+            field.addEventListener('input', event => distribute(event.data ?? field.value));
+            field.addEventListener('paste', event => {
+                event.preventDefault();
+                distribute(event.clipboardData.getData('text'));
+            });
+            row.append(field);
+            return field;
+        });
+        code.type = 'hidden';
+        code.after(row);
+        code.form.addEventListener('submit', () => {
+            code.value = digits.map(field => field.value).join('');
+        });
+    }
+
+    function tick() {
+        const elapsed = Math.floor((Date.now() - started) / 1000);
+        const wait = Number(verification.dataset.cooldown) - elapsed;
+        const left = Number(verification.dataset.expiry) - elapsed;
+        resend.disabled = wait > 0;
+        resend.textContent = wait > 0 ? 'Resend code in ' + clock(wait) : 'Send another code';
+        if (code && left > 0) {
+            document.getElementById('expiry').textContent = clock(left);
+        } else if (code && !code.form.hidden) {
+            const state = document.getElementById('verification-state');
+            state.hidden = false;
+            state.textContent = 'Your code expired. Request a new code.';
+            if (code.form.contains(document.activeElement)) resend.focus();
+            code.form.hidden = true;
+        }
+        if (wait <= 0 && left <= 0) clearInterval(timer);
+    }
+    const timer = setInterval(tick, 1000);
+    tick();
+}
+
 const header = document.querySelector('.site-header');
 if (header) {
     const trigger = header.querySelector('.nav-trigger');

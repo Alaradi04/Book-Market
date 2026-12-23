@@ -12,6 +12,29 @@ final class EmailVerificationService
     {
     }
 
+    public function status(int $userId, string $email): array
+    {
+        $query = $this->db->prepare('SELECT attempts, pending,
+            GREATEST(0, TIMESTAMPDIFF(SECOND, NOW(), expires_at)) AS remaining,
+            GREATEST(0, TIMESTAMPDIFF(SECOND, NOW(), created_at + INTERVAL 60 SECOND)) AS cooldown
+            FROM email_verifications WHERE user_id=? AND email=? ORDER BY id DESC LIMIT 1');
+        $query->execute([$userId, $email]);
+        $row = $query->fetch();
+        $state = match (true) {
+            !$row => 'missing',
+            $row['attempts'] >= 5 => 'exhausted',
+            !$row['pending'] => 'missing',
+            !$row['remaining'] => 'expired',
+            default => 'active',
+        };
+        return [
+            'state' => $state,
+            'attempts' => $state === 'active' ? 5 - $row['attempts'] : 0,
+            'seconds' => $state === 'active' ? (int) $row['remaining'] : 0,
+            'cooldown' => (int) ($row['cooldown'] ?? 0),
+        ];
+    }
+
     // Callers must derive the account ID from trusted registration or session state.
     public function send(int $userId): bool
     {
@@ -23,8 +46,8 @@ final class EmailVerificationService
             }
             // Include exhausted and invalidated codes in the cooldown.
             $recent = $this->db->prepare('SELECT 1 FROM email_verifications
-                WHERE user_id=? AND created_at > NOW() - INTERVAL 60 SECOND LIMIT 1');
-            $recent->execute([$userId]);
+                WHERE user_id=? AND email=? AND created_at > NOW() - INTERVAL 60 SECOND LIMIT 1');
+            $recent->execute([$userId, $email]);
             if ($recent->fetchColumn()) {
                 return false;
             }

@@ -32,6 +32,7 @@ foreach (['/register', '/login'] as $path) {
 $router->add('GET', '/verify-email', Access::guest($auth->verifyEmail(...)));
 $router->add('POST', '/verify-email', Access::guest($auth->verifyEmail(...)));
 $router->add('POST', '/verify-email/resend', Access::guest($auth->verifyEmail(...)));
+$router->add('POST', '/verify-email/change', Access::guest($auth->verifyEmail(...)));
 $router->add('POST', '/logout', Access::member($auth->logout(...)));
 $router->add('GET', '/dashboard', Access::member((new DashboardController())->index(...)));
 $favorites = new FavoriteController();

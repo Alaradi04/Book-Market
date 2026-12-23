@@ -8,6 +8,7 @@ use BookLoop\Models\Book;
 use BookLoop\Models\BookImage;
 use InvalidArgumentException;
 use BookLoop\Models\Category;
+use BookLoop\Models\User;
 use PDO;
 
 final class BookService
@@ -87,7 +88,8 @@ final class BookService
         $committing = false;
         try {
             $this->db->beginTransaction();
-            $query = $this->db->prepare('SELECT id, role, whatsapp_enabled, whatsapp_number FROM users WHERE id = ? AND is_active = 1 FOR SHARE');
+            $query = $this->db->prepare('SELECT id, role, whatsapp_enabled, whatsapp_number FROM users
+                WHERE id = ? AND is_active = 1 AND NOT ' . User::NEEDS_VERIFICATION . ' FOR SHARE');
             $query->execute([$actorId]);
             $actor = $query->fetch();
             if (!$actor) {

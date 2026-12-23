@@ -5,6 +5,9 @@ $active = '/dashboard';
 <div class="grid items-start gap-7 lg:grid-cols-[16rem_1fr]">
     <?php require __DIR__ . '/../components/account.php'; ?>
     <section class="min-w-0">
+        <?php if ($verified = \BookLoop\Core\Session::pull('verified')): ?>
+            <p role="status" class="mb-4 rounded-xl bg-green-100 p-4"><?= $escape($verified) ?></p>
+        <?php endif ?>
         <div class="mb-7 flex flex-wrap items-center justify-between gap-4">
             <h1>My dashboard</h1>
             <a class="btn" href="/my-books/create">+ Add a book</a>

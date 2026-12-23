@@ -12,6 +12,7 @@ use BookLoop\Models\User;
 use BookLoop\Services\AuthService;
 use BookLoop\Services\EmailVerificationService;
 use BookLoop\Services\LoginLimit;
+use BookLoop\Services\ProfileService;
 
 final class AuthController
 {
@@ -71,7 +72,7 @@ final class AuthController
 
     private function sendCode(int $id): Response
     {
-        $notice = 'Please wait before requesting another code. You can still use the last code sent.';
+        $notice = 'Please wait before requesting another code.';
         if (LoginLimit::allow('mail', $_SERVER['REMOTE_ADDR'])) {
             try {
                 if ((new EmailVerificationService(Database::connect()))->send($id)) {
@@ -93,7 +94,7 @@ final class AuthController
         $pending = $_SESSION['verification'] ?? null;
         $db = Database::connect();
         $user = $pending && $pending['expires'] > time() ? (new User($db))->active($pending['id']) : null;
-        if (!$user || !hash_equals($pending['stamp'], $user['stamp'])) {
+        if (!$user || !$user['needs_verification'] || !hash_equals($pending['stamp'], $user['stamp'])) {
             unset($_SESSION['verification']);
             Session::flash('notice', 'Sign in to continue email verification.');
             return Response::redirect('/login');
@@ -103,16 +104,42 @@ final class AuthController
         }
         $notice = Session::pull('verification');
         $error = null;
-        if ($request->method === 'POST') {
+        $changeError = null;
+        $replacement = '';
+        $service = new EmailVerificationService($db);
+        if ($request->path === '/verify-email/change') {
+            $replacement = is_string($request->form['email'] ?? null) ? strtolower(trim($request->form['email'])) : '';
+            $password = is_string($request->form['current'] ?? null) ? $request->form['current'] : '';
+            if (!LoginLimit::allow('profile-' . $user['id'], $_SERVER['REMOTE_ADDR'])) {
+                $changeError = 'Too many attempts. Try again in five minutes.';
+            } elseif ($replacement === $user['email']) {
+                $changeError = 'Enter a different email address.';
+            } else {
+                $errors = (new ProfileService($db))->update($user, [
+                    'name' => $user['name'], 'email' => $replacement, 'current' => $password,
+                ], [], false, pendingOnly: true);
+                if (!$errors) {
+                    $updated = (new User($db))->active($user['id']);
+                    if (!$updated || $updated['email'] !== $replacement) {
+                        return Response::redirect('/login');
+                    }
+                    return $this->beginVerification($updated);
+                }
+                $changeError = reset($errors);
+            }
+        } elseif ($request->method === 'POST') {
             $code = $request->form['code'] ?? '';
-            if ((new EmailVerificationService($db))->verify($user['id'], is_string($code) ? $code : '')) {
+            if ($service->verify($user['id'], is_string($code) ? $code : '')) {
                 Session::signIn($user);
+                Session::flash('verified', 'Email verified. Welcome to BookLoop!');
                 return Response::redirect('/dashboard');
             }
-            $error = 'Invalid or expired code. Try the latest code or request a new one.';
+            $error = 'That code didn’t match. Check your latest email and try again.';
         }
         $email = $user['email'];
-        return Response::view('auth/verify', compact('email', 'notice', 'error'), $error ? 422 : 200);
+        $status = $service->status($user['id'], $email);
+        return Response::view('auth/verify', compact('email', 'notice', 'error', 'changeError', 'replacement', 'status'),
+            $error || $changeError ? 422 : 200);
     }
 
     public function logout(): Response

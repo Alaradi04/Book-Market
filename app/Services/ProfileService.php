@@ -46,7 +46,7 @@ final class ProfileService
         return $number;
     }
 
-    public function update(array $user, array $values, array $files, bool $passwordOnly): array
+    public function update(array $user, array $values, array $files, bool $passwordOnly, bool $pendingOnly = false): array
     {
         $sensitive = $passwordOnly || $values['email'] !== $user['email'];
         $errors = $passwordOnly
@@ -64,7 +64,8 @@ final class ProfileService
             }
             $this->db->beginTransaction();
             $account = $users->lockAccount($user['id']);
-            if (!$account || !hash_equals($user['stamp'], User::stamp($account))) {
+            if (!$account || !hash_equals($user['stamp'], User::stamp($account))
+                || ($pendingOnly && $account['email_verified_at'] !== null)) {
                 return ['account' => 'Account changed. Sign in again.'];
             }
             if ($sensitive) {

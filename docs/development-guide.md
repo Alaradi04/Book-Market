@@ -390,7 +390,7 @@ After installation, the last command runs both suites independently of the devel
 
 ### Interpreting the result
 
-The verified baseline is 33 PHPUnit tests with 125 assertions. Nineteen are unit cases, seven are native database feature tests and seven run the existing workflows. Those seven check exit codes, expected PASS counts and PHP diagnostics for 241 underlying checks. Do not add these counts to the PHPUnit test total. When adding a script check, update its expected count in WorkflowTest. Browser appearance and keyboard usability still require separate verification.
+The verified baseline is 33 PHPUnit tests with 130 assertions. Nineteen are unit cases, seven are native database feature tests and seven run the existing workflows. Those seven check exit codes, expected PASS counts and PHP diagnostics for 262 underlying checks. Do not add these counts to the PHPUnit test total. When adding a script check, update its expected count in WorkflowTest. Browser appearance and keyboard usability still require separate verification.
 
 ## Email verification service
 
@@ -408,7 +408,13 @@ In development, open [registration](http://localhost:8080/register) and [Mailpit
 
 See [OWASP guidance on single-use codes](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html).
 
-**Exercise** Find the test in tests/Feature/EmailVerificationTest.php that moves creation time back 60 seconds. Why does the previous record remain in the table after a resend?
+### Verification page
+
+EmailVerificationService reads the latest record for the pending account and address. The page displays attempts remaining and the time until expiry and resend. JavaScript counts down from those values. The server checks the limits again on submission. With JavaScript disabled, use the single code input and reload the page for updated timing.
+
+Change email requires the current password. The profile update locks the account, rejects verified accounts and cancels the previous code. A new pending session uses the corrected address. The 60-second cooldown applies per account and address, so a new address can receive its first code immediately. The separate IP limit still applies. If delivery fails, use the corrected address to sign in and retry.
+
+Run `.\tests\run.cmd` for isolated checks. For a browser exercise, register a disposable address, correct it and find the new message in Mailpit. Paste all six digits into any box, including a leading zero if present. Verify that the dashboard confirms success once.
 
 Exercise — Add a case to AccountTest::passwords for exactly 72 UTF-8 bytes using 36 repetitions of the Arabic letter ب. Run the Unit command and compare it with the existing 37-letter case.
 
