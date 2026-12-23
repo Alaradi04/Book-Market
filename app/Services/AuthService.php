@@ -68,6 +68,9 @@ final class AuthService
         if (strlen($password) > 72 || str_contains($password, "\0") || !password_verify($password, $hash)) {
             return null;
         }
-        return $user && $user['is_active'] ? ['id' => $user['id'], 'stamp' => User::stamp($user)] : null;
+        return $user && $user['is_active'] ? [
+            'id' => $user['id'], 'stamp' => User::stamp($user),
+            'needs_verification' => (bool) $user['needs_verification'],
+        ] : null;
     }
 }

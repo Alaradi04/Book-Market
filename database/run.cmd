@@ -24,6 +24,8 @@ if "%~1"=="migrate" (
     if errorlevel 1 exit /b 1
     docker compose exec -T db sh -c "MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot --default-character-set=utf8mb4 %target%" < "database\migrations\003_email_verifications.sql"
     if errorlevel 1 exit /b 1
+    docker compose exec -T db sh -c "MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot --default-character-set=utf8mb4 %target%" < "database\migrations\004_registration_verification.sql"
+    if errorlevel 1 exit /b 1
 )
 echo %target% %~1 succeeded
 exit /b 0

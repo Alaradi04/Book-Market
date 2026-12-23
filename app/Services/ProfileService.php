@@ -80,7 +80,8 @@ final class ProfileService
                 $users->changePassword($user['id'], password_hash($values['password'], PASSWORD_DEFAULT));
             } else {
                 if ($values['email'] !== $account['email']) {
-                    $this->db->prepare('UPDATE users SET email_verified_at=NULL WHERE id=?')->execute([$user['id']]);
+                    $this->db->prepare('UPDATE users SET email_verified_at=NULL, email_verification_required=1 WHERE id=?')
+                        ->execute([$user['id']]);
                     $this->db->prepare('UPDATE email_verifications SET invalidated_at=NOW()
                         WHERE user_id=? AND pending=1')->execute([$user['id']]);
                 }

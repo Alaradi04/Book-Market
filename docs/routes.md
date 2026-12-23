@@ -30,6 +30,8 @@ Paths grouped in a row share the same access rule. Braces identify route paramet
 |---|---|---|
 | Public | GET | /, /books, /books/{id}, /categories, /categories/{slug}, /images/{id} |
 | Guest | GET, POST | /register, /login |
+| Pending registration or email change | GET, POST | /verify-email |
+| Pending registration or email change | POST | /verify-email/resend |
 | Active member | POST | /logout |
 | Active member | GET | /dashboard, /favorites, /profile |
 | Active member | PATCH | /profile, /profile/password, /profile/whatsapp |

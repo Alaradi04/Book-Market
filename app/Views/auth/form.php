@@ -27,6 +27,9 @@ if ($register) {
         <h1 class="mb-6"><?= $register ? 'Create your account' : 'Welcome back' ?></h1>
         <?php if ($data['notice']): ?><p role="status" class="mb-4 rounded-lg bg-green-50 p-3"><?= $escape($data['notice']) ?></p><?php endif ?>
         <?php if (isset($errors['login'])): ?><p role="alert" class="mb-4 rounded-lg bg-red-50 p-3 text-red-900"><?= $escape($errors['login']) ?></p><?php endif ?>
+        <?php if ($register): ?>
+            <p class="mb-4 text-sm text-muted">We'll email you a six-digit code to verify your address.</p>
+        <?php endif ?>
         <form method="post" class="space-y-5">
             <input type="hidden" name="_token" value="<?= Csrf::token() ?>">
             <?php foreach ($fields as [$key, $label, $type, $auto, $hint]) {

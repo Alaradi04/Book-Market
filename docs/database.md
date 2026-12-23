@@ -55,6 +55,7 @@ erDiagram
   varchar name
   varchar email UK
   datetime email_verified_at
+  boolean email_verification_required
   varchar password_hash
   enum role
   varchar profile_image

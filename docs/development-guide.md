@@ -390,7 +390,7 @@ After installation, the last command runs both suites independently of the devel
 
 ### Interpreting the result
 
-The verified baseline is 33 PHPUnit tests with 125 assertions. Nineteen are unit cases, seven are native database feature tests and seven run the existing workflows. Those seven check exit codes, expected PASS counts and PHP diagnostics for 232 underlying checks. Do not add these counts to the PHPUnit test total. When adding a script check, update its expected count in WorkflowTest. Browser appearance and keyboard usability still require separate verification.
+The verified baseline is 33 PHPUnit tests with 125 assertions. Nineteen are unit cases, seven are native database feature tests and seven run the existing workflows. Those seven check exit codes, expected PASS counts and PHP diagnostics for 241 underlying checks. Do not add these counts to the PHPUnit test total. When adding a script check, update its expected count in WorkflowTest. Browser appearance and keyboard usability still require separate verification.
 
 ## Email verification service
 
@@ -402,7 +402,11 @@ The account lock stays held during local SMTP delivery. A send exception rolls b
 
 Pass verify the same trusted account ID and a string code. The address must still match. Codes expire after ten minutes. Each wrong or malformed submission counts toward five failures. Success consumes the code and records verification in one transaction. Profile email changes clear verification and invalidate pending codes. Suspension stays independent.
 
-Before web integration, bind requests to the pending account, apply CSRF protection and request throttling, and keep codes out of URLs and logs. See [OWASP guidance on single-use codes](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html).
+New registrations and changed addresses require verification. Existing addresses are exempt until changed. The Boolean flag identifies accounts subject to this rule. A NULL timestamp alone cannot distinguish older accounts from pending signups.
+
+In development, open [registration](http://localhost:8080/register) and [Mailpit](http://localhost:8025/) in separate tabs. Register with a synthetic address. Enter the six digits within ten minutes. A pending session lasts 30 minutes. Sign in again to resume. Resends require a 60-second wait and delivery requests are limited to five per IP in five minutes. Mailpit captures all local mail, so this exercise cannot establish real mailbox ownership. Keep the inbox private.
+
+See [OWASP guidance on single-use codes](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html).
 
 **Exercise** Find the test in tests/Feature/EmailVerificationTest.php that moves creation time back 60 seconds. Why does the previous record remain in the table after a resend?
 

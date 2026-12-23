@@ -60,7 +60,7 @@ Rebuild with `docker compose up -d --build app` after loading the environment fi
 
 ## Email verification
 
-[Migration 003](docs/database.md#email-verification-storage) stores verification status and code history. [Local email delivery](docs/development-guide.md#local-email-delivery) uses PHPMailer and a [Mailpit inbox](http://localhost:8025/). Registration and sign-in continue as before. The [verification service](docs/development-guide.md#email-verification-service) can send and check codes. Registration and the verification screen are not connected yet.
+[Migration 003](docs/database.md#email-verification-storage) stores verification status and code history. [Local email delivery](docs/development-guide.md#local-email-delivery) uses PHPMailer and a [Mailpit inbox](http://localhost:8025/). Run `.\database\run.cmd migrate` to apply [migration 004](database/migrations/004_registration_verification.sql). New registrations go to [email verification](docs/development-guide.md#email-verification-service). In development, read the code in Mailpit. Existing accounts retain access.
 
 ## WhatsApp profile settings
 

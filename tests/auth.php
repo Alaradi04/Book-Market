@@ -31,6 +31,15 @@ function verify(bool $ok, string $label): void
     echo "PASS $label\n";
 }
 
+$readCode = static function (string $recipient): string {
+    $inbox = json_decode(file_get_contents('http://mailpit:8025/api/v1/messages'), true, flags: JSON_THROW_ON_ERROR);
+    foreach ($inbox['messages'] as $message) {
+        if ($message['To'][0]['Address'] === $recipient && preg_match('/code is ([0-9]{6})\./', $message['Snippet'], $matches)) {
+            return $matches[1];
+        }
+    }
+    throw new RuntimeException('Missing registration code');
+};
 $email = bin2hex(random_bytes(10)) . '@example.invalid';
 $password = bin2hex(random_bytes(12));
 $form = ['name' => '<Test>', 'email' => $email, 'password' => $password, 'confirmation' => $password, 'role' => 'admin'];
@@ -47,13 +56,32 @@ try {
     verify($invalid->status === 422 && str_contains($invalid->body, 'whatsapp_number-error')
         && str_contains($invalid->body, '123&quot;bad'), 'invalid number escaped on redisplay');
     verify($post('/register', ['whatsapp_number' => ['bad']] + $form)->status === 422, 'reject non-string number');
-    verify($post('/register', ['whatsapp_number' => '1234 5678', 'whatsapp_enabled' => '1'] + $form)->status === 303, 'registration');
+    verify($get('/verify-email')->headers['Location'] === '/login', 'verification needs pending account');
+    verify($post('/register', ['whatsapp_number' => '1234 5678', 'whatsapp_enabled' => '1'] + $form)->headers['Location'] === '/verify-email', 'registration');
     verify($post('/register', $form)->status === 422, 'duplicate rejection');
     $find = $db->prepare('SELECT * FROM users WHERE email = ?');
     $find->execute([$email]);
     $user = $find->fetch();
     verify($user['whatsapp_number'] === '+97312345678' && !$user['whatsapp_enabled'], 'registration saves private number');
     verify($user['role'] === 'user' && password_verify($password, $user['password_hash']), 'hash and role');
+    verify($user['email_verified_at'] === null && $get('/dashboard')->headers['Location'] === '/login'
+        && str_contains($get('/verify-email')->body, 'one-time-code'), 'pending registration cannot access dashboard');
+    $code = $readCode($email);
+    verify($post('/verify-email', ['_token' => 'invalid', 'code' => $code])->status === 403
+        && $post('/verify-email/resend', ['_token' => 'invalid'])->status === 403, 'verification CSRF');
+    verify($post('/verify-email/resend', [])->status === 303
+        && str_contains($get('/verify-email')->body, 'Please wait'), 'resend cooldown');
+    verify($post('/verify-email', ['code' => 'invalid'])->status === 422 && !isset($_SESSION['user_id']), 'invalid code rejected');
+    Session::resetIdentity();
+    verify($post('/login', $form)->headers['Location'] === '/verify-email' && !isset($_SESSION['user_id']), 'resume pending signup');
+    $old = session_id();
+    verify($post('/verify-email', ['code' => $code, 'user_id' => 0])->headers['Location'] === '/dashboard'
+        && $_SESSION['user_id'] === $user['id'] && !isset($_SESSION['verification']) && session_id() !== $old,
+        'verified session bound to pending user');
+    $find->execute([$email]);
+    verify($find->fetch()['email_verified_at'] !== null && $get('/dashboard')->status === 200, 'verification persisted');
+    $post('/logout', []);
+    $_SERVER['REMOTE_ADDR'] = 'login-' . bin2hex(random_bytes(8));
     verify($post('/login', ['password' => 'wrong'] + $form)->status === 422, 'wrong password');
     $old = session_id();
     verify($post('/login', $form)->status === 303 && session_id() !== $old, 'session rotation');
@@ -107,7 +135,11 @@ try {
     $_SESSION = $prior;
     verify($get('/dashboard')->status === 303 && !isset($_SESSION['user_id']), 'old session revoked');
     $newLogin = ['email' => $replacement] + $form;
-    verify($post('/login', $newLogin)->status === 303, 'new email login');
+    verify($post('/login', $newLogin)->headers['Location'] === '/verify-email', 'new email login');
+    $db->prepare('UPDATE email_verifications SET created_at=created_at-INTERVAL 61 SECOND WHERE user_id=?')->execute([$user['id']]);
+    verify($post('/verify-email/resend', [])->status === 303
+        && $post('/verify-email', ['code' => $readCode($replacement)])->headers['Location'] === '/dashboard',
+        'new address verified after resend');
     $newPassword = bin2hex(random_bytes(12));
     $reset = ['_method' => 'PATCH', 'password' => $newPassword, 'confirmation' => $newPassword];
     verify($post('/profile/password', ['current' => 'wrong'] + $reset)->status === 422, 'password identity check');

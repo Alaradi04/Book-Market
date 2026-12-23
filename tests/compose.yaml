@@ -16,6 +16,7 @@ services:
       - ../database/migrations/001_marketplace.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
       - ../database/migrations/002_whatsapp.sql:/docker-entrypoint-initdb.d/01-whatsapp.sql:ro
       - ../database/migrations/003_email_verifications.sql:/docker-entrypoint-initdb.d/02-email.sql:ro
+      - ../database/migrations/004_registration_verification.sql:/docker-entrypoint-initdb.d/02-registration.sql:ro
       - ../database/seeders/001_categories.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
       - ./permissions.sql:/docker-entrypoint-initdb.d/03-permissions.sql:ro
     healthcheck:

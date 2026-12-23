@@ -64,7 +64,9 @@ final class User
 
     public function credentials(string $email): ?array
     {
-        $query = $this->db->prepare('SELECT id, email, password_hash, is_active FROM users WHERE email = ?');
+        $query = $this->db->prepare('SELECT id, email, password_hash, is_active,
+            (email_verification_required AND email_verified_at IS NULL) AS needs_verification
+            FROM users WHERE email = ?');
         $query->execute([$email]);
         return $query->fetch() ?: null;
     }
@@ -72,7 +74,8 @@ final class User
     public function create(string $name, string $email, string $hash, ?string $number = null): void
     {
         // Role, activation and WhatsApp sharing always use database defaults.
-        $query = $this->db->prepare('INSERT INTO users (name,email,password_hash,whatsapp_number) VALUES (?,?,?,?)');
+        $query = $this->db->prepare('INSERT INTO users (name,email,password_hash,whatsapp_number,email_verification_required)
+            VALUES (?,?,?,?,1)');
         $query->execute([$name, $email, $hash, $number]);
     }
 }
