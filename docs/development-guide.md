@@ -390,7 +390,21 @@ After installation, the last command runs both suites independently of the devel
 
 ### Interpreting the result
 
-The verified baseline is 30 PHPUnit tests with 88 assertions. Nineteen are unit cases, four are native database feature tests and seven run the existing workflows. Those seven check exit codes, expected PASS counts and PHP diagnostics for 232 underlying checks. Do not add these counts to the PHPUnit test total. When adding a script check, update its expected count in WorkflowTest. Browser appearance and keyboard usability still require separate verification.
+The verified baseline is 33 PHPUnit tests with 125 assertions. Nineteen are unit cases, seven are native database feature tests and seven run the existing workflows. Those seven check exit codes, expected PASS counts and PHP diagnostics for 232 underlying checks. Do not add these counts to the PHPUnit test total. When adding a script check, update its expected count in WorkflowTest. Browser appearance and keyboard usability still require separate verification.
+
+## Email verification service
+
+Run `.\tests\run.cmd` in PowerShell. The isolated test stack includes its own Mailpit inbox. Its codes disappear with the test containers and do not appear in the development inbox.
+
+EmailVerificationService::send accepts a trusted account ID. It locks an active, unverified account and reads its address. [PHP random_int](https://www.php.net/manual/en/function.random-int.php) generates six digits, including possible leading zeroes. Only a password hash goes into MySQL. The 60-second cooldown includes exhausted codes.
+
+The account lock stays held during local SMTP delivery. A send exception rolls back the replacement. SMTP and MySQL cannot commit atomically, so a failure after delivery could leave a delivered code unusable.
+
+Pass verify the same trusted account ID and a string code. The address must still match. Codes expire after ten minutes. Each wrong or malformed submission counts toward five failures. Success consumes the code and records verification in one transaction. Profile email changes clear verification and invalidate pending codes. Suspension stays independent.
+
+Before web integration, bind requests to the pending account, apply CSRF protection and request throttling, and keep codes out of URLs and logs. See [OWASP guidance on single-use codes](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html).
+
+**Exercise** Find the test in tests/Feature/EmailVerificationTest.php that moves creation time back 60 seconds. Why does the previous record remain in the table after a resend?
 
 Exercise — Add a case to AccountTest::passwords for exactly 72 UTF-8 bytes using 36 repetitions of the Arabic letter ب. Run the Unit command and compare it with the existing 37-letter case.
 

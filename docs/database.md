@@ -36,7 +36,7 @@ After backing up, run `.\database\run.cmd migrate` to apply [003_email_verificat
 
 Each record holds the email being verified and a code hash. MySQL computes pending as 1 for an open record and NULL for closed records. The unique key on user_id and pending allows multiple closed records and one open record. Deleting a user also deletes their verification history.
 
-Pending alone does not mean valid. The future verification handler must check the address, expiration and failed attempts. Before resending, invalidate any open record, even an expired one. Use a transaction for replacement. On success, consume the code and set the user's verification timestamp together. Clear that timestamp when the address changes. The expiration index supports future cleanup.
+Pending alone does not mean valid. EmailVerificationService checks the address, expiration and failed attempts. Before resending, invalidate any open record, even an expired one. Use a transaction for replacement. On success, consume the code and set the user's verification timestamp together. Clear that timestamp when the address changes. The expiration index supports future cleanup.
 
 **Exercise** Open email_verifications in phpMyAdmin and inspect the Indexes section. Which two columns prevent a second pending code for the same account?
 

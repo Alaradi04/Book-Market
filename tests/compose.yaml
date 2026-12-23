@@ -1,4 +1,7 @@
 services:
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+
   test-db:
     image: mysql:8.4
     environment:
@@ -26,6 +29,8 @@ services:
       context: ..
       dockerfile: docker/Dockerfile
     depends_on:
+      mailpit:
+        condition: service_started
       test-db:
         condition: service_healthy
     environment:

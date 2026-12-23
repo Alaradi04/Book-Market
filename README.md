@@ -60,7 +60,7 @@ Rebuild with `docker compose up -d --build app` after loading the environment fi
 
 ## Email verification
 
-[Migration 003](docs/database.md#email-verification-storage) stores verification status and code history. [Local email delivery](docs/development-guide.md#local-email-delivery) uses PHPMailer and a [Mailpit inbox](http://localhost:8025/). Registration and sign-in continue as before. OTP generation and verification are pending.
+[Migration 003](docs/database.md#email-verification-storage) stores verification status and code history. [Local email delivery](docs/development-guide.md#local-email-delivery) uses PHPMailer and a [Mailpit inbox](http://localhost:8025/). Registration and sign-in continue as before. The [verification service](docs/development-guide.md#email-verification-service) can send and check codes. Registration and the verification screen are not connected yet.
 
 ## WhatsApp profile settings
 
