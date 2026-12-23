@@ -16,7 +16,7 @@ final class WorkflowTest extends DatabaseTestCase
             'core' => ['core', 12],
             'accounts' => ['auth', 42],
             'inventory' => ['books', 40],
-            'marketplace' => ['marketplace', 42],
+            'marketplace' => ['marketplace', 50],
             'favorites' => ['favorites', 20],
             'administration' => ['admin', 38],
             'multipart uploads' => ['images', 30],

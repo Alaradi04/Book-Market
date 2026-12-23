@@ -41,6 +41,23 @@ Planned prerequisites are Git, Docker with Compose, Node.js and npm for local Ta
 
 An image packages runtime software. A container is a running instance of an image. A bind mount exposes local source edits to the app. Named volumes preserve MySQL data and uploads independently of containers. The Compose network lets PHP and phpMyAdmin reach db on port 3306 without publishing MySQL. Bind app and phpMyAdmin to loopback ports 8080 and 8081 respectively.
 
+## Local email delivery
+
+BookLoop uses [PHPMailer](https://github.com/PHPMailer/PHPMailer) to create a plain-text UTF-8 message and send it to mailpit on port 1025 inside Docker. [Mailpit](https://mailpit.axllent.org/docs/install/docker/) captures the message locally. The inbox listens on the host loopback address at port 8025. No email provider or password is needed.
+
+For an existing checkout, use PowerShell from the repository root. The temporary Composer container writes the locked packages to vendor. The running app can then read them.
+
+```powershell
+$env:COMPOSE_ENV_FILES = Join-Path $HOME 'bookloop.env'
+docker compose up -d --wait app mailpit
+docker run --rm -v "${PWD}:/work" -w /work $(docker compose images -q app) composer install --no-interaction
+docker compose exec -T app php tests/mail.php
+```
+
+The CLI test sends a sample to reader@example.test and checks Mailpit for the unique subject, sender, recipient and bilingual body. It runs separately from PHPUnit. If delivery fails, check `docker compose ps` and `docker compose logs --tail 20 mailpit`. Mailpit has no persistent volume. Keep the local inbox private and use synthetic data.
+
+**Exercise** Open [Mailpit](http://localhost:8025/), run the last command again and match the subject in PowerShell to the newest message. Check that the Arabic greeting is readable.
+
 ## Phase 3 Docker environment
 
 Start Docker Desktop in Linux container mode. Use PowerShell from the repository root. Keep the populated environment file outside the bind mount so Apache cannot read the root password. The following creates it once with two random passwords. Keep this file for subsequent starts. MySQL initialization only runs on a fresh volume and editing the file later does not rotate database passwords.
@@ -373,7 +390,7 @@ After installation, the last command runs both suites independently of the devel
 
 ### Interpreting the result
 
-The verified baseline is 29 PHPUnit tests with 82 assertions. Nineteen are unit cases, three are native database feature tests and seven run the existing workflows. Those seven check exit codes, expected PASS counts and PHP diagnostics for 224 underlying checks. Do not add these counts to the PHPUnit test total. When adding a script check, update its expected count in WorkflowTest. Browser appearance and keyboard usability still require separate verification.
+The verified baseline is 30 PHPUnit tests with 88 assertions. Nineteen are unit cases, four are native database feature tests and seven run the existing workflows. Those seven check exit codes, expected PASS counts and PHP diagnostics for 232 underlying checks. Do not add these counts to the PHPUnit test total. When adding a script check, update its expected count in WorkflowTest. Browser appearance and keyboard usability still require separate verification.
 
 Exercise — Add a case to AccountTest::passwords for exactly 72 UTF-8 bytes using 36 repetitions of the Arabic letter ب. Run the Unit command and compare it with the existing 37-letter case.
 

@@ -30,8 +30,21 @@ Turning profile sharing off pauses both enabled modes. Sellers can keep an exist
 
 **Exercise** In a test account, switch from Custom to Profile and reopen the form. Confirm the custom number has cleared. Then pause profile sharing and check the message on Edit book.
 
+## Email verification storage
+
+After backing up, run `.\database\run.cmd migrate` to apply [003_email_verifications.sql](../database/migrations/003_email_verifications.sql). Existing and new users start with a NULL verification date. This migration leaves login, activation and administrator roles unchanged. No email is sent.
+
+Each record holds the email being verified and a code hash. MySQL computes pending as 1 for an open record and NULL for closed records. The unique key on user_id and pending allows multiple closed records and one open record. Deleting a user also deletes their verification history.
+
+Pending alone does not mean valid. The future verification handler must check the address, expiration and failed attempts. Before resending, invalidate any open record, even an expired one. Use a transaction for replacement. On success, consume the code and set the user's verification timestamp together. Clear that timestamp when the address changes. The expiration index supports future cleanup.
+
+**Exercise** Open email_verifications in phpMyAdmin and inspect the Indexes section. Which two columns prevent a second pending code for the same account?
+
+## Entity relationships
+
 ```mermaid
 erDiagram
+ users ||--o{ email_verifications : requests
  users ||--o{ books : sells
  categories ||--o{ books : classifies
  books ||--|{ book_images : displays
@@ -41,6 +54,7 @@ erDiagram
   bigint id PK
   varchar name
   varchar email UK
+  datetime email_verified_at
   varchar password_hash
   enum role
   varchar profile_image
@@ -49,6 +63,18 @@ erDiagram
   boolean is_active
   datetime created_at
   datetime updated_at
+ }
+ email_verifications {
+  bigint id PK
+  bigint user_id FK
+  varchar email
+  varchar code_hash
+  tinyint attempts
+  datetime expires_at
+  datetime consumed_at
+  datetime invalidated_at
+  datetime created_at
+  tinyint pending
  }
  categories {
   bigint id PK

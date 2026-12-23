@@ -69,7 +69,7 @@ try {
     verifyPage($directory[$slug] === 2 && str_contains($get('/categories')->body, $slug), 'category totals');
     $detail = $get('/books/' . $id);
     foreach (['BHD 1.250', 'Seller &lt;test&gt;', '&lt;sample&gt;', 'Press', '2020', 'English',
-        '9780306406157', 'Contact Seller unavailable', 'Related title', 'data-thumbnail'] as $expected) {
+        '9780306406157', 'Sign in to contact the seller', 'Related title', 'data-thumbnail'] as $expected) {
         verifyPage(str_contains($detail->body, $expected), "detail $expected");
     }
     verifyPage(!preg_match('/example.invalid|hidden-hash|Sold copy|Deleted copy|Inactive copy/', $detail->body)
@@ -77,6 +77,32 @@ try {
     verifyPage(str_contains($get('/books/' . $sold)->body, 'Sold copy'), 'direct sold link');
     verifyPage($get('/books/' . $inactive)->status === 404 && $get('/books/' . $deleted)->status === 404,
         'hidden detail links');
+    $accounts = new BookLoop\Models\User($db);
+    $accounts->updateWhatsapp((int) $users[0], '+12025550123', true);
+    $enable = $db->prepare("UPDATE books SET whatsapp_enabled=1, whatsapp_number='+12025550124' WHERE id=?");
+    $enable->execute([$id]);
+    $enable->execute([$sold]);
+    $private = static fn(string $html) => !preg_match('~wa\.me|1202555012[34]~', $html);
+    verifyPage($private($get('/books/' . $id)->body), 'guest cannot receive opted-in contact');
+    $accounts->create('Buyer', "$tag-buyer@example.invalid", 'disabled');
+    $users[] = $db->lastInsertId();
+    $buyer = $accounts->active((int) end($users));
+    $_SESSION = ['user_id' => $buyer['id'], 'stamp' => $buyer['stamp']];
+    $html = $get('/books/' . $id)->body;
+    verifyPage(str_contains($html, '+12025550124') && str_contains($html, 'https://wa.me/12025550124?text=')
+        && !str_contains($html, '12025550123'), 'custom contact takes priority');
+    verifyPage(str_contains($html, rawurlencode('Title <test>')) && str_contains($html, rawurlencode('BHD 1.250'))
+        && str_contains($html, rawurlencode('http://localhost:8080/books/' . $id)), 'encoded draft and listing URL');
+    verifyPage($private($get('/books/' . $sold)->body), 'sold contact hidden');
+    verifyPage($private($get('/books/' . $other)->body), 'disabled listing hides profile number');
+    $accounts->updateWhatsapp((int) $users[0], '+12025550123', false);
+    verifyPage($private($get('/books/' . $id)->body), 'profile switch pauses custom contact');
+    $db->prepare('UPDATE books SET whatsapp_number=NULL WHERE id=?')->execute([$id]);
+    $accounts->updateWhatsapp((int) $users[0], '+12025550123', true);
+    verifyPage(str_contains($get('/books/' . $id)->body, 'https://wa.me/12025550123?text='), 'profile fallback');
+    $accounts->updateWhatsapp((int) $users[0], null, true);
+    verifyPage($private($get('/books/' . $id)->body), 'missing number hides contact');
+    $_SESSION = [];
     verifyPage($get('/categories/no-such-' . $tag)->status === 404, 'missing category');
     verifyPage($get($path, ['condition' => 'invalid'])->status === 400 && $get($path, ['page' => 0])->status === 400,
         'invalid query');

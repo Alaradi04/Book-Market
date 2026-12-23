@@ -94,6 +94,16 @@ final class MarketplaceController
         $related = $books->available(category: $book['category_id'], exclude: $book['id']);
         $user = Access::current();
         $saved = $user ? (new Favorite($db))->savedIds($user['id'], [$book, ...$related]) : [];
-        return Response::view('market/detail', compact('book', 'photos', 'related', 'saved'));
+        $contact = null;
+        if ($user && !$book['is_sold'] && ($number = $books->sellerWhatsapp($id))) {
+            $origin = rtrim(getenv('APP_URL') ?: 'http://localhost:8080', '/');
+            $message = "Hello! Is “{$book['title']}” still available on BookLoop?\n"
+                . "Price: BHD {$book['price']}\n$origin/books/$id";
+            $contact = [
+                'number' => $number,
+                'url' => 'https://wa.me/' . substr($number, 1) . '?text=' . rawurlencode($message),
+            ];
+        }
+        return Response::view('market/detail', compact('book', 'photos', 'related', 'saved', 'contact'));
     }
 }

@@ -19,5 +19,5 @@
             <a class="link px-3 py-3" href="/admin/dashboard">Administration</a>
         <?php endif ?>
     </nav>
-    <p class="mt-4 border-t border-forest/20 pt-4 text-sm text-muted">Messaging is coming later.</p>
+    <a class="mt-4 block border-t border-forest/20 pt-4 text-sm underline" href="/profile#whatsapp">WhatsApp settings</a>
 </aside>

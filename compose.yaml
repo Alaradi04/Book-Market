@@ -7,6 +7,7 @@ services:
       - "127.0.0.1:8080:80"
     environment:
       DB_HOST: db
+      APP_URL: ${APP_URL:-http://localhost:8080}
       DB_DATABASE: bookloop
       DB_USER: bookloop
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
@@ -34,6 +35,11 @@ services:
       timeout: 4s
       retries: 20
       start_period: 30s
+
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    ports:
+      - "127.0.0.1:8025:8025"
 
   phpmyadmin:
     image: phpmyadmin:5-apache

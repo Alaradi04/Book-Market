@@ -58,6 +58,15 @@ final class Book
             ' AND b.is_sold = 0 ORDER BY b.language')->fetchAll(PDO::FETCH_COLUMN);
     }
 
+    public function sellerWhatsapp(string $id): ?string
+    {
+        $query = $this->db->prepare('SELECT COALESCE(b.whatsapp_number, u.whatsapp_number)'
+            . self::PUBLIC_FROM . ' AND b.id = ? AND b.is_sold = 0
+            AND b.whatsapp_enabled = 1 AND u.whatsapp_enabled = 1');
+        $query->execute([$id]);
+        return $query->fetchColumn() ?: null;
+    }
+
     public function detail(string $id): ?array
     {
         // Direct links remain useful after the seller marks a copy sold.

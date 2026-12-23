@@ -26,7 +26,7 @@ Sign in to [My books](http://localhost:8080/my-books) to manage inventory. The [
 
 ## Phase 10 · Public marketplace
 
-[Browse books](http://localhost:8080/books) or [explore categories](http://localhost:8080/categories). Open a copy for photos, condition, price, seller display name and related books. [Marketplace checks](docs/development-guide.md#phase-10-public-marketplace) cover availability, privacy and paging. Contact Seller remains unavailable.
+[Browse books](http://localhost:8080/books) or [explore categories](http://localhost:8080/categories). Open a copy for photos, condition, price, seller display name and related books. [Marketplace checks](docs/development-guide.md#phase-10-public-marketplace) cover availability, privacy and paging. Signed-in members can contact participating sellers via WhatsApp.
 
 ## Phase 11 · Search and filters
 
@@ -58,11 +58,15 @@ See [PHPUnit setup and troubleshooting](docs/development-guide.md#phase-15-phpun
 
 Rebuild with `docker compose up -d --build app` after loading the environment file. Sign in again after the rebuild. See the [security review](docs/security.md) for session limits, storage permissions and verification steps.
 
+## Email verification
+
+[Migration 003](docs/database.md#email-verification-storage) stores verification status and code history. [Local email delivery](docs/development-guide.md#local-email-delivery) uses PHPMailer and a [Mailpit inbox](http://localhost:8025/). Registration and sign-in continue as before. OTP generation and verification are pending.
+
 ## WhatsApp profile settings
 
 Apply [migration 002](docs/database.md#whatsapp-contact-storage) before using [My profile](http://localhost:8080/profile#whatsapp). Enter eight local digits for Bahrain or a number with an international prefix. Sharing starts off. Uncheck the box and save to keep a private number, or clear the field and save to remove it.
 
-In [Add a book](http://localhost:8080/my-books/create) or Edit book, choose Off, your profile number or a separate number. Enable sharing in My profile before opting in. Buyer-facing contact is still pending.
+In [Add a book](http://localhost:8080/my-books/create) or Edit book, choose Off, your profile number or a separate number. Enable sharing in My profile before opting in. Signed-in members see the selected number and **Contact via WhatsApp** on available book details. The button opens an editable draft. Set `APP_URL` to the public site origin before deployment. The default `http://localhost:8080` link works only on the development machine.
 
 ## Technology stack
 

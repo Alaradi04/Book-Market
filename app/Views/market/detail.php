@@ -43,7 +43,20 @@ $metadata = [
         </div>
         <div class="rounded-2xl bg-[#e6ecdf] p-5">
             <p>Listed by <strong><?= $escape($book['seller']) ?></strong></p>
-            <p class="mt-2 text-sm text-muted">Contact Seller unavailable<?= $book['is_sold'] ? ' — this copy is sold.' : '. Messaging is coming later.' ?></p>
+            <?php if ($book['is_sold']): ?>
+                <p class="mt-2 text-sm text-muted">This copy is sold. Seller contact is unavailable.</p>
+            <?php elseif (!$signedIn): ?>
+                <a class="link mt-2 inline-block underline" href="/login">Sign in to contact the seller</a>
+            <?php elseif ($data['contact']): ?>
+                <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+                    <bdi dir="ltr" class="font-semibold wrap-anywhere"><?= $escape($data['contact']['number']) ?></bdi>
+                    <a class="btn small" href="<?= $escape($data['contact']['url']) ?>" target="_blank" rel="noopener noreferrer">
+                        Contact via WhatsApp
+                    </a>
+                </div>
+            <?php else: ?>
+                <p class="mt-2 text-sm text-muted">WhatsApp contact is unavailable for this book.</p>
+            <?php endif ?>
         </div>
         <?php if ($book['description'] !== null): ?>
             <h2 class="mt-7 text-2xl">About this copy</h2>

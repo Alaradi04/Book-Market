@@ -1,5 +1,9 @@
 # HTTP contract
 
+GET /books/{id} checks the active session before looking up seller contact. The separate lookup requires an available, visible book and both sharing flags. It returns the book override or falls back to the seller profile. Guests receive a sign-in prompt on available books. The external WhatsApp link uses the configured APP_URL and an encoded draft containing the title, BHD price and listing URL. No message is sent by BookLoop.
+
+**Exercise** Compare an opted-in listing while signed in and in a private browsing window. Check that the guest HTML contains neither the saved number nor wa.me. Run `.\tests\run.cmd` to repeat the isolated checks.
+
 Registration accepts an optional `whatsapp_number`. AuthService uses the same number validation as My profile. User stores the normalized number with the new account and leaves sharing disabled. Omit the field or leave it blank to store NULL.
 
 Phase 14 implements all admin routes below. The shared admin registration helper requires an active administrator. Admin book queries accept q, category (numeric ID), seller (numeric ID), status (available or sold), condition and page. User search accepts q and page. Account status changes require is_active=0 or 1 and confirm=yes. Category forms accept name, slug and description. Deletion requires confirm=yes. All writes require CSRF tokens.
